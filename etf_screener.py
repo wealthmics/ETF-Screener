@@ -118,10 +118,48 @@ def load_marquee():
         print('  [WARN] no Dataroma file, superinvestor columns will be empty')
         return {}, None
     path = max(files, key=file_date)
-    d = pd.read_csv(path).iloc[:, [0, 3, 5]]
-    d.columns = ['sym', 'held', 'top']
-    return {str(r.sym).strip().replace('-', '.'): (int(r.held), float(r.top or 0))
-            for r in d.itertuples() if pd.notna(r.held)}, file_date(path)
+    print(f'Dataroma: {os.path.relpath(path, HERE)}')
+    d = pd.read_csv(path).iloc[:, [0, 1, 3, 5]]
+    d.columns = ['sym', 'name', 'held', 'top']
+    return {str(r.sym).strip().replace('-', '.'): (str(r.name), int(r.held), float(r.top or 0))
+            for r in d.itertuples(index=False) if pd.notna(r.held)}, file_date(path)
+
+
+ETF_NAME = re.compile(r'\betf\b|ishares|spdr|^vanguard|proshares|vaneck|kraneshares|direxion|dir dai'
+                      r'|^invesco (?!ltd)|^schwab .*etf|alerian|^davis select', re.I)
+
+
+# products on the same index that do not simply hold it
+NOT_TWIN = re.compile(r'\boptions?\b|\bshort -|covered call|\binverse\b|leverag|-\d+x|\b[2-9]x\b', re.I)
+
+
+def words(text):
+    skip = {'etf', 'trust', 'fund', 'the', 'inc', 'of', 'and'}
+    return set(re.findall(r'[a-z0-9]+', str(text).lower())) - skip
+
+
+def marquee_by_isin(marquee, e):
+    """{isin: (holders, largest position)}. Dataroma has tickers and names but no ISIN, and a ticker
+    can belong to another security elsewhere. So the ISIN is read from the ticker's own US listing,
+    accepted only if the two names share a word, and everything after this joins on ISIN."""
+    us = e[e['exchange'].isin(US_EXCHANGES)].drop_duplicates('ticker')
+    listed = {r.ticker: (r.isin, r.name) for r in us[['ticker', 'isin', 'name']].itertuples(index=False)}
+    out, clash, absent = {}, [], []
+    for sym, (name, held, top) in marquee.items():
+        if sym in listed:
+            isin, full = listed[sym]
+            if words(name) & words(full):
+                out[isin] = (held, top)
+            else:
+                clash.append(f'{sym} ({name} / {full})')
+        elif ETF_NAME.search(name):
+            absent.append(f'{sym} ({name})')
+    print(f'  {len(out)} superinvestor held ETFs matched by ISIN')
+    if clash:
+        print('  [WARN] same ticker, different name, left out: ' + '; '.join(clash))
+    if absent:
+        print('  look like funds but are not in the ETF export: ' + '; '.join(absent))
+    return out
 
 
 # ------------------------------------------------------------------ currency ----------
@@ -330,12 +368,28 @@ def fund_type(r):
     return 'ETC' if r['class_'] in ('Commodities', 'Crypto', 'Currency', 'Leveraged and inverse') else 'Other'
 
 
+CCY = r'(?:usd|eur|gbp|chf|jpy|cad|aud|sek|dkk|nok|pln|cny|cnh|hkd|inr|sgd)'
+INDEX_NOISE = re.compile(
+    r'benchmark (?:tr|price return)(?: (?:net|gross))?(?: hedged)?|(?:net|gross)_return'
+    r'|(?:net |gross )?total return(?: index)?|\bdiscontinued as of [\w-]+|^dupe -(?: bi\d+ -)?'
+    r'|\((?:' + CCY + r'|nr|tr|gr|ntr|gtr|net|tr gross|amex|us ric|sector|industry|all|mid price|benchmark tr net'
+    r'|usd unhedged|inception [^)]*|[^()]*/(?:ozt|bbl))\)'
+    r'|- (?:' + CCY + r'|united states dollar|us dollar|euro|swiss franc|japan yen|ss|sec)(?= index| -|\s*$)')
+
+
 def index_key(text):
-    """The index name without currency, return type and provider noise, so versions match."""
+    """The index name without quote currency or return type, so versions of one index match.
+    Maturity, rating, sector and basket parts stay: they make it a different index."""
     if not text or 'No Underlying' in text:
         return None
-    t = re.sub(r'\s+-\s+.*$', '', text.lower())
-    t = re.sub(r'\(.*?\)|\b(index|net|total return|gross|tr|usd|eur|gbp|chf|the)\b|[^a-z0-9/&+ ]', ' ', t)
+    t = re.sub(r'\s+', ' ', text.lower()).strip()
+    for _ in range(3):          # removing one part can leave the next one at the end
+        t = re.sub(r'\s+', ' ', INDEX_NOISE.sub(' ', t)).strip(' -')
+    t = re.sub(r'(\d)\s*-\s*(\d)', r'\1to\2', t)
+    t = re.sub(r'(\d\+?)[ -]*(?:years?|yrs?|y)\b', r'\1y', t)
+    t = re.sub(r'(\d\+?)[ -]*(?:months?|m)\b', r'\1m', t).replace('<', ' under ')
+    t = re.sub(r'\b(?:index|the)\b|[^a-z0-9/&+.% ]', ' ', t)
+    t = re.sub(r'(?<![0-9])\.|\.(?![0-9])', '', t)
     return re.sub(r'\s+', ' ', t).strip() or None
 
 
@@ -550,6 +604,7 @@ def build():
     e = load_export(path)
     listings = len(e)
     marquee, mq_date = load_marquee()
+    held = marquee_by_isin(marquee, e)
     u = pick_listings(to_usd_returns(e))
     u = assign_groups(u)
     u['type'] = [fund_type(r) for r in u.to_dict('records')]
@@ -587,10 +642,18 @@ def build():
     for k in CONDITIONS:
         u['c_' + k] = [x[0][k] for x in m]
     u['base'], u['stage'], u['mom'] = [x[1] for x in m], [x[2] for x in m], [x[3] for x in m]
-    hold = [marquee.get(t, (0, 0)) if ty == 'US' else (0, 0) for t, ty in zip(u['ticker'], u['type'])]
+    hold = [held.get(i, (0, 0)) for i in u['isin']]
     u['mq_held'], u['mq_top'] = [h[0] for h in hold], [h[1] for h in hold]
     u['mq_kind'] = [marquee_kind(r) for r in u.to_dict('records')]
     u = alternatives(score(u))
+    # superinvestors file US holdings only, so a European fund is linked through the index it shares
+    # with an ETF they hold
+    own = u[(u['mq_held'] > 0) & u['ikey'].notna() & (u['mq_kind'] != "Manager's own fund")
+            & (u['class_'] != 'Leveraged and inverse')]
+    twin = own.sort_values('mq_held', ascending=False).drop_duplicates('ikey').set_index('ikey')['isin'].to_dict()
+    u['mq_twin'] = [twin.get(k) if ty in ('UCITS', 'ETC') and c != 'Leveraged and inverse' and not NOT_TWIN.search(n) else None
+                    for k, ty, c, n in zip(u['ikey'], u['type'], u['class_'], u['name'])]
+    print(f"  {u['mq_twin'].notna().sum()} European funds track the same index as one of them")
     u = u.sort_values(['score', 'aum'], ascending=False, na_position='last').reset_index(drop=True)
     built = datetime.now(timezone.utc)
     meta = {'as_of': as_of, 'marquee_as_of': mq_date, 'built': built.strftime('%Y-%m-%d %H:%M UTC'),
@@ -613,7 +676,7 @@ FEED = [('isin', 'isin', None), ('t', 'ticker', None), ('n', 'name', None), ('ty
         ('rsi', 'rsi', 1), ('hi', 'hi52', 4), ('lo', 'lo52', 4), ('base', 'base', None),
         ('stage', 'stage', None), ('mom', 'mom', 0), ('sc', 'score', 0), ('fs', 'fund_score', 0),
         ('v', 'verdict', None), ('cov', 'coverage', 0), ('mh', 'mq_held', 0), ('mt', 'mq_top', 2),
-        ('mk', 'mq_kind', None), ('alt', 'alt', None), ('altk', 'alt_kind', None)]
+        ('mk', 'mq_kind', None), ('mx', 'mq_twin', None), ('alt', 'alt', None), ('altk', 'alt_kind', None)]
 
 
 def cell(v, dp):
@@ -691,6 +754,17 @@ def write_excel(u, meta):
                 ('Top scored US fund', 14, None), ('Top scored UCITS fund', 14, None)],
           ([k, len(x), val(x['cost'].median()), val(x['r1'].median()), val(x['r3'].median()),
             best['US'].get(k), best['UCITS'].get(k)] for k, x in g))
+    mq = u[u['mq_held'] > 0].sort_values(['mq_held', 'mq_top'], ascending=False)
+    eu = u[u['mq_twin'].notna()].sort_values(['score', 'aum'], ascending=False).drop_duplicates('ikey')
+    near = {x['ikey']: x for x in eu.to_dict('records')}
+    ws4 = wb.create_sheet('Marquee ETFs')
+    sheet(ws4, [('Ticker', 10, None), ('Fund', 46, None), ('ISIN', 15, None), ('Peer group', 30, None),
+                ('Investors holding it', 11, '0'), ('Largest position, % of a portfolio', 14, '0.00'),
+                ('Reading', 20, None), ('Verdict', 14, None), ('Score', 8, '0'),
+                ('Best European fund on the same index', 16, None), ('Its ISIN', 15, None), ('Its cost %', 9, '0.00')],
+          ([x['ticker'], x['name'], x['isin'], x['group'], x['mq_held'], x['mq_top'], x['mq_kind'], x['verdict'],
+            val(x['score'])] + ([near[x['ikey']]['ticker'], near[x['ikey']]['isin'], val(near[x['ikey']]['cost'])]
+                                if x['ikey'] in near else [None] * 3) for x in mq.to_dict('records')))
     ws3 = wb.create_sheet('Method')
     for a, b in [('ETF data', meta['as_of']), ('Superinvestor data', meta['marquee_as_of'])] + METHOD:
         ws3.append([a, b])
@@ -718,7 +792,9 @@ METHOD = [
     ('Tracking', 'The return over three years, or one, less the median of funds on the same index with the same '
      'hedging and dividend treatment. It needs three such funds.'),
     ('Momentum', 'The same six conditions and five stages as the MICS stock screener.'),
-    ('Superinvestors', 'Dataroma holders of the ETF itself. Cash parking, broad index funds and a manager\'s own '
+    ('Superinvestors', 'Dataroma holders of the ETF itself, joined by ISIN. Dataroma gives tickers only, so the ISIN comes from '
+     'the US listing with that ticker and a matching name. European funds are not in US filings, so they show the '
+     'held US ETF that tracks the same index; this earns no credit in the score. Cash parking, broad index funds and a manager\'s own '
      'funds earn no credit; a specific exposure of at least 1% of a portfolio does.'),
     ('Tax', 'US listed ETFs can expose non-US investors to US estate tax and higher dividend withholding. '
      'Confirm individual cases with a tax adviser.'),
