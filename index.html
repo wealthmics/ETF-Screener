@@ -179,8 +179,14 @@ td.na{color:#8a96ad}
 .pager .gap{padding:5px 2px;color:var(--navy-2)}
 .note{font-size:12px;color:var(--navy-2);padding:0 2px;line-height:1.55;margin:0}
 /* rules by asset class */
-dialog#mx,dialog.mxd{border:0;border-radius:10px;padding:20px 22px;max-width:min(1200px,94vw);width:100%;
+dialog#mx,dialog#hd,dialog.mxd{border:0;border-radius:10px;padding:20px 22px;max-width:min(1200px,94vw);width:100%;
  box-shadow:0 20px 60px rgba(23,43,77,.35)}
+dialog#hd{max-width:min(760px,94vw)}
+#hd td,#hd th{text-align:left;color:#000;white-space:normal;cursor:default}
+#hd td.num,#hd th.num{text-align:right;white-space:nowrap}
+.hb{background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.hb b{color:var(--navy)}
+.hb:hover{text-decoration:underline;text-underline-offset:3px}
 dialog::backdrop{background:rgba(23,43,77,.45)}
 .mx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .mx-head h2{margin:0;color:var(--navy);font-size:18px}
@@ -235,6 +241,9 @@ dialog::backdrop{background:rgba(23,43,77,.45)}
    <label class="tick"><input class="box" type="checkbox" id="m-non" checked><span class="t">UCITS funds</span><span class="c num" id="c-non"></span></label>
    <div class="sep"></div>
    <label class="tick"><input class="box" type="checkbox" id="m-mq"><span class="t">Only funds superinvestors hold</span><span class="c num" id="c-mq"></span></label>
+   <label class="tick"><input class="box" type="checkbox" id="m-tw"><span class="t">Count UCITS funds on the same index</span><span class="c num" id="c-tw"></span></label>
+   <select class="search" id="m-mgr" aria-label="Held by one superinvestor"></select>
+   <p class="hint" id="mgr-hint" hidden>Shows only the funds of theirs that also pass your rules.</p>
    <input class="search" type="search" id="q" placeholder="Search by fund, ticker, ISIN or index" aria-label="Search by fund, ticker, ISIN or index">
   </div>
  </details>
@@ -352,11 +361,16 @@ dialog::backdrop{background:rgba(23,43,77,.45)}
  <p class="hint" id="mx-sub" style="margin:0 0 12px"></p>
  <div class="mx-wrap"><table id="mx-t"></table></div>
 </dialog>
+<dialog id="hd" aria-labelledby="hd-h">
+ <div class="mx-head"><h2 id="hd-h"></h2><button type="button" class="btn ghost" id="hd-close">Close</button></div>
+ <p class="hint" id="hd-sub" style="margin:0 0 12px"></p>
+ <div class="mx-wrap"><table><thead><tr><th scope="col">Superinvestor</th><th scope="col" class="num">% of their portfolio</th><th scope="col">Latest activity</th></tr></thead><tbody id="hd-t"></tbody></table></div>
+</dialog>
 <dialog id="gd" aria-labelledby="gd-h" class="mxd">
  <div class="mx-head"><h2 id="gd-h">How the ETF screener works</h2><button type="button" class="btn ghost" id="gd-close">Close</button></div>
  <div class="mx-wrap" style="padding:4px 18px 16px"><p>It works like the stock screener. Asset classes stand where the stock screener has sectors, and peer groups where it has industries. A fund has to beat the typical fund of both on every ticked rule.</p><dl id="gd-l"></dl></div>
 </dialog>
-<script src="data.js?v=202612230632"></script>
+<script src="data.js?v=202612230636"></script>
 <script>
 let DATA, F, ROWS, SEC; const IX = {};
 const OTHERS = 'Leveraged and unclassified';
@@ -385,7 +399,7 @@ const CRIT = {
 const GROUPS = ['Cost and tracking','Strength of the fund','Returns, US dollars','Risk and holdings','Income and flows'];
 const FIX = k => (DATA.floors||{})[k]!==undefined;          // a floor that is the same for every fund, and can be typed over
 
-const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, q:'', preset:'tuned', per:true, strict:false,
+const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgr:'', tw:false, q:'', preset:'tuned', per:true, strict:false,
             loosen:0, on:{}, val:{}, fix:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
             momOn:false, early:3, stages:new Set(['early']), sigs:new Set(['trend','fresh','rsi','accel','room','vol']) };
 let cur = [], lastRuleKey = null, IND_LIVE = new Map(), N_EXCL = 0;
@@ -829,6 +843,7 @@ function changed(rulesMayMove){
   S.page=1; run(); save();
 }
 function run(){
+  const mgr=S.mgr? DATA.managers.indexOf(S.mgr) : -1;
   const strict=S.strict, q=S.q.trim().toLowerCase(), per=perOn();
   const common = per? null : rulesFor(null);
   const cache={};
@@ -847,7 +862,9 @@ function run(){
     if(isUS) nUS++; else nNon++;
     if(r[IX.mq]) nMq++;
     if(isUS? !S.us : !S.non) continue;
-    if(S.mq && !r[IX.mq]) continue;
+    const tw=S.tw? twin(r) : null;          // the held US ETF on the same index
+    if(S.mq && !r[IX.mq] && !tw) continue;
+    if(mgr>=0 && !(r[IX.hb]||(tw&&tw[IX.hb])||[]).some(h=>h[0]===mgr)) continue;
     if(q && !((r[IX.sym]||'').toLowerCase().includes(q)||(r[IX.name]||'').toLowerCase().includes(q)||(r[IX.isin]||'').toLowerCase()===q||(r[IX.ix]||'').toLowerCase().includes(q))) continue;
     if(nm && (DATA.excluded||{})[nm]){ nExcl++; continue; }   // investment funds are not screened
     poolN++;
@@ -897,6 +914,7 @@ function run(){
   }
   cur=out; N_EXCL=nExcl;
   $('c-us').textContent=nf0.format(nUS); $('c-non').textContent=nf0.format(nNon); $('c-mq').textContent=nf0.format(nMq);
+  $('mgr-hint').hidden=!S.mgr;
   syncSectors(); syncCriteria(fails, poolN); syncMomentum(stageCt); summary(); renderTable();
 }
 
@@ -922,7 +940,7 @@ function summary(){
   const off=DATA.filters.filter(f=>!S.on[f.key]).length;
   const line=bits.join(', ')+'.'+(S.strict? ' Funds missing any screened figure are excluded.' : '');
   $('rule-line').textContent=line;
-  $('sv-mkt').textContent=(S.us&&S.non? 'US ETFs and UCITS' : S.us? 'US ETFs only' : S.non? 'UCITS only' : 'None')+(S.mq?', held':'');
+  $('sv-mkt').textContent=(S.us&&S.non? 'US ETFs and UCITS' : S.us? 'US ETFs only' : S.non? 'UCITS only' : 'None')+(S.mgr? ', one investor' : S.mq?', held':'');
   $('sv-rules').textContent=(S.preset==='tuned'?'Tuned':'Same for all')+(S.loosen? (S.loosen>0?', looser ':', stricter ')+Math.abs(S.loosen)+' pts' : '');
   // both sets start at a median, so the slider reads as "beat X% of the asset class / market"
   const beat=50-S.loosen, grp=S.preset==='tuned'? (S.lens==='sector'? 'its asset class' : S.lens==='industry'? 'its peer group' : 'its peer group and asset class') : 'the whole market';
@@ -944,6 +962,7 @@ function summary(){
 // ---------------------------------------------------------------- table
 const COLS = [
   {k:'co',   h:'Fund', cls:'co', sort:r=>(r[IX.name]||'').toLowerCase()},
+  {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
   {k:'gics', h:'Asset class', cls:'l', sort:r=>SEC[r[IX.gics]]||'zz', fmt:r=>esc(SEC[r[IX.gics]]||OTHERS)},
   {k:'indn', h:'Peer group', cls:'l', sort:r=>indName(r).toLowerCase()||'zz', fmt:r=>esc(indName(r)||'-')},
   {k:'peer', h:'Beats peer group / asset class', sort:r=>r._vi&&r._vs? (r._vi[0]+r._vs[0])/Math.max(1,r._vi[1]+r._vs[1]) : -1,
@@ -968,10 +987,29 @@ const COLS = [
   {k:'px',   h:'Price', fmt:r=>isNum(r[IX.px])? nf2.format(r[IX.px])+' <span class="u">'+esc(r[IX.ccy]||'')+'</span>' : '-',
     sort:r=>r[IX.px]},
 ];
+// who holds it: names are the text extracted from Dataroma, largest position first
+const twin = r => isNum(r[IX.tw])? ROWS[r[IX.tw]] : null;
+const holders = r => (r[IX.hb]||[]).map(h=>({name:DATA.managers[h[0]], pct:h[1], act:h[2]||''}));
+const holderTxt = r => holders(r).map(h=>h.name+(isNum(h.pct)? ' ('+h.pct+'%)' : '')).join('; ');
+function holderCell(r){
+  if(!r[IX.mq]){ const t=twin(r);
+    return t? '<button type="button" class="hb" data-r="'+r[IX.tw]+'" title="US filings do not show UCITS funds. '+esc(t[IX.sym])+' tracks the same index and is held">Through '+esc(t[IX.sym])+', same index</button>' : '<span class="na">-</span>'; }
+  const hs=holders(r), n=Math.max(r[IX.inv]||0, hs.length);
+  if(!hs.length) return '<b>'+nf0.format(n)+'</b>';
+  return '<button type="button" class="hb" data-r="'+ROWS.indexOf(r)+'" title="'+esc(holderTxt(r))+'"><b>'+nf0.format(n)+'</b>&nbsp; '+esc(hs.map(h=>h.name).join('; '))+'</button>';
+}
+function openHolders(r){
+  const hs=holders(r), n=Math.max(r[IX.inv]||0, hs.length);
+  $('hd-h').textContent=(r[IX.sym]||'')+'  '+(r[IX.name]||'');
+  $('hd-sub').textContent='Held by '+nf0.format(n)+' superinvestor'+(n===1?'':'s')+' on Dataroma, '+DATA.stamp.marquee+', largest position first.'
+    +(hs.length<n? ' Names could be read for '+hs.length+' of them.' : '');
+  $('hd-t').innerHTML=hs.map(h=>'<tr><td>'+esc(h.name)+'</td><td class="num">'+(isNum(h.pct)? nf2.format(h.pct)+'%' : '-')+'</td><td>'+esc(h.act||'None reported')+'</td></tr>').join('');
+  $('hd').showModal();
+}
 const getv = (c,r) => c.get? c.get(r) : r[IX[c.k]];
 function cell(c,r){
   if(c.k==='co'){
-    const sym=r[IX.sym]||'', star=r[IX.mq]? '<span class="star" title="Held by at least one superinvestor">&#9733;</span>':'';
+    const sym=r[IX.sym]||'', star=r[IX.mq]? '<span class="star" title="'+esc(holderTxt(r)||'Held by at least one superinvestor')+'">&#9733;</span>':'';
     let t='<span class="tk">'+esc(sym)+'</span>';
     if(DATA.deepUrl){
       t='<a href="'+deepLink(r)+'" target="_blank" rel="noopener" title="Open the full analysis of '+esc(sym)+'">'+esc(sym)+'</a>';
@@ -999,7 +1037,7 @@ function renderTable(){
     '<span class="ar">'+(S.sortKey===c.k?(S.sortDir<0?' \u25be':' \u25b4'):'')+'</span></th>').join('');
   th.querySelectorAll('th').forEach(e=>e.onclick=()=>{
     const c=COLS[+e.dataset.i];
-    if(S.sortKey===c.k) S.sortDir=-S.sortDir; else { S.sortKey=c.k; S.sortDir=(c.cls==='l'||c.k==='co')?1:-1; }
+    if(S.sortKey===c.k) S.sortDir=-S.sortDir; else { S.sortKey=c.k; S.sortDir=((c.cls==='l'&&c.k!=='inv')||c.k==='co')?1:-1; }
     S.page=1; renderTable(); save();
   });
   const c=COLS.find(x=>x.k===S.sortKey)||COLS[3];
@@ -1143,7 +1181,7 @@ function exportData(){
   const rows=cur.map(r=>({ ...Object.fromEntries(F.map(f=>[f,r[IX[f]]])),
     sym:r[IX.sym], name:r[IX.name], sector:SEC[r[IX.gics]]||OTHERS,
     ind:(DATA.industries||[])[r[IX.ind]]||'', ctry:r[IX.ctry], mq:r[IX.mq]?1:0,
-    inv:r[IX.inv], 
+    inv:r[IX.mq]? r[IX.inv] : null, holders:holderTxt(r), hs:holders(r), holders:holderTxt(r)||(twin(r)? 'Through '+twin(r)[IX.sym]+', same index' : ''), hs:holders(r),
     mom:MOM_LABEL[r._stage||momStage(r)], momScore:momScore(r),
     ...(()=>{ const pr=passReasons(r), dc=deepCard(r);
       const join=a=>(a||[]).map(x=>String(x).replace(/\.$/,'')).join('; ');
@@ -1163,7 +1201,7 @@ function exportData(){
     asOf:DATA.stamp.data, marqueeAsOf:DATA.stamp.marquee, sectorOrder:SEC.concat([OTHERS]),
     sectorsLabel:selectionLabel(),
     region:S.us&&S.non? 'US listed ETFs and UCITS funds' : S.us? 'US listed ETFs only' : 'UCITS funds only',
-    universe:S.mq? 'Funds superinvestors hold only' : 'All funds',
+    universe:S.mgr? 'Held by '+S.mgr : S.mq? 'Funds superinvestors hold'+(S.tw?', and UCITS funds on the same index':'')+' only' : 'All funds',
     mode:(S.preset==='tuned'? (S.lens==='both'? 'Tuned, compared with both its peer group and its asset class: a fund must beat both medians on every rule'
         : S.lens==='industry'? 'Tuned, compared with its own peer group (small peer groups lean on their asset class)'
         : 'Group-tuned: every bar is the median of its own asset class')
@@ -1218,7 +1256,7 @@ function downloadCsv(){
     ['Assets (USD)','mcap'],['Cost % a year','cost'],['Against same index, points a year','trk'],['Traded a day (USD)','trd'],['Age, years','age'],['Gap to NAV %','gap'],
     ['Holdings','nh'],['Top 10 %','top'],['Volatility %','vol'],['Beta','beta'],['Yield %','yld'],['3 month flows %','f3'],['1 year flows %','f12'],
     ['1 month %','m1'],['3 months %','m3'],['6 months %','m6'],['YTD %','ytd'],['1 year %','r1'],['3 years % a year','r3'],['5 years % a year','r5'],
-    ['Momentum',r=>MOM_LABEL[r._stage||momStage(r)]],['Momentum score',momScore],['Price','px'],['Currency','ccy'],['Superinvestors holding',r=>r[IX.inv]||''],['UCITS alternative','alt'],
+    ['Momentum',r=>MOM_LABEL[r._stage||momStage(r)]],['Momentum score',momScore],['Price','px'],['Currency','ccy'],['Superinvestors holding',r=>r[IX.inv]||''],['Held by (% of their portfolio)',r=>holderTxt(r)||(twin(r)? 'Through '+twin(r)[IX.sym]+', same index' : '')],['UCITS alternative','alt'],
     ['Rules beaten vs peer group',r=>r._vi? r._vi[0]+' of '+r._vi[1]:''],['Rules beaten vs asset class',r=>r._vs? r._vs[0]+' of '+r._vs[1]:'']];
   const q=v=>{ if(v===null||v===undefined||Number.isNaN(v)) return ''; const s=String(v);
     return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s; };
@@ -1247,7 +1285,7 @@ function save(){
   try{ localStorage.setItem(STORE, JSON.stringify(state())); }catch(e){}
 }
 function state(){
-  return ({q:S.q, fix:S.fix, sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, preset:S.preset,
+  return ({q:S.q, fix:S.fix, sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgr:S.mgr, tw:S.tw, preset:S.preset,
     per:S.per, strict:S.strict, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length});
 }
@@ -1257,7 +1295,7 @@ function restore(){
     if(location.hash.startsWith('#s=')){ o=JSON.parse(decodeURIComponent(location.hash.slice(3))); history.replaceState(null,'',location.pathname+location.search); }
     o=o||JSON.parse(localStorage.getItem(STORE)||'null');
     if(!o || o.nsec!==SEC.length) return false;
-    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, q:String(o.q||''), fix:Object.fromEntries(Object.entries(o.fix||{}).filter(([k,v])=>FIX(k)&&typeof v==='number')), preset:o.preset==='base'?'base':'tuned', per:o.per, strict:o.strict,
+    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgr:DATA.managers.includes(o.mgr)? o.mgr : '', tw:!!o.tw, q:String(o.q||''), fix:Object.fromEntries(Object.entries(o.fix||{}).filter(([k,v])=>FIX(k)&&typeof v==='number')), preset:o.preset==='base'?'base':'tuned', per:o.per, strict:o.strict,
       loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
     if(o.sig!==rulesSig()){ S.loosen=0; resetRules(); }   // the rules were rebuilt since this was saved
@@ -1265,14 +1303,14 @@ function restore(){
   }catch(e){ return false; }
 }
 function defaults(){
-  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, q:'', fix:{},
+  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, mgr:'', tw:false, q:'', fix:{},
     preset:DATA.mode, per:DATA.perSector, strict:DATA.blankFails, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
     lens:'both', indOff:new Set(), momOn:false, early:3, stages:new Set(['early']), sigs:new Set(SIGS.map(s=>s.k))});
   resetRules();
   ROWS.forEach(r=>{ delete r._sig; });
 }
 function syncControls(){
-  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
+  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('m-mgr').value=S.mgr; $('m-tw').checked=S.tw; $('q').value=S.q;
   document.querySelectorAll('input[name=preset]').forEach(r=>r.checked=r.value===S.preset);
   $('per').checked=S.per; $('strict').checked=S.strict; $('s-rng').value=S.loosen;
   $('per-page').value=String(S.perPage);
@@ -1289,6 +1327,8 @@ function init(){
   $('gd-l').innerHTML=DATA.method.map(m=>'<dt>'+esc(m[0])+'</dt><dd>'+esc(m[1])+'</dd>').join('');
   $('guide-link').onclick=()=>$('gd').showModal(); $('gd-close').onclick=()=>$('gd').close();
   buildSectors(); buildCriteria(); buildMomentum();
+  $('m-mgr').innerHTML='<option value="">Held by: any superinvestor</option>'+DATA.managers.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  $('m-mgr').hidden=!DATA.managers.length;
   if(!restore()) defaults();
   lastRuleKey=ruleKey();
   syncControls(); run();
@@ -1298,6 +1338,11 @@ function init(){
   document.querySelectorAll('input[name=lens]').forEach(x=>x.onchange=e=>{ S.lens=e.target.value; lastRuleKey=null; changed(true); });
   $('m-us').onchange=e=>{ S.us=e.target.checked; changed(); };
   $('m-non').onchange=e=>{ S.non=e.target.checked; changed(); };
+  $('m-tw').onchange=e=>{ S.tw=e.target.checked; if(S.tw && !S.mgr) S.mq=$('m-mq').checked=true; changed(); };
+  $('c-tw').textContent=nf0.format(ROWS.filter(twin).length);
+  $('m-mgr').onchange=e=>{ S.mgr=e.target.value; changed(); };
+  $('tbody').onclick=e=>{ const b=e.target.closest('.hb'); if(b) openHolders(ROWS[+b.dataset.r]); };
+  $('hd-close').onclick=()=>$('hd').close();
   $('m-mq').onchange=e=>{ S.mq=e.target.checked; changed(); };
   let qt=null; $('q').oninput=e=>{ S.q=e.target.value; clearTimeout(qt); qt=setTimeout(()=>changed(),150); };
   document.querySelectorAll('input[name=preset]').forEach(r=>r.onchange=e=>{ S.preset=e.target.value; lastRuleKey=null; changed(true); });
@@ -1353,6 +1398,12 @@ const XP = (() => {
     int: v => num(v) === null ? '-' : Math.round(v).toLocaleString('en-US'),
     z: v => num(v) === null ? '-' : v.toFixed(2),
   };
+
+  // the largest holders by share of their own portfolio, then how many more there are
+  const topHolders = (r, k) => { const h = r.hs || [];
+    return h.slice(0, k).map(x => x.name + (num(x.pct) === null ? '' : ' ' + x.pct.toFixed(1) + '%')).join('; ')
+      + (h.length > k ? `; and ${h.length - k} more` : ''); };
+  const fit = (t, n) => t.length > n ? t.slice(0, n - 3).trimEnd() + '...' : t;
 
   function bySector(D) {
     const order = D.meta.sectorOrder || [];
@@ -1597,7 +1648,7 @@ const XP = (() => {
       ['dScore', 'Score (of 100)', 10], ['dOp', 'Verdict', 12],
       ['dQ', 'Cost and tracking', 9], ['dF', 'Strength of the fund', 9], ['dV', 'Risk and return', 9], ['dM', 'Momentum', 10], ['dG', 'Holdings and flows', 9],
       ['dLift', 'Lifting the score', 52], ['dDrag', 'Holding it back', 52],
-      ['mom', 'Momentum stage', 13], ['inv', 'Superinvestors holding', 11], ['link', 'ETF analysis', 12],
+      ['mom', 'Momentum stage', 13], ['inv', 'Superinvestors holding', 11], ['holders', 'Held by, with % of their portfolio', 60], ['link', 'ETF analysis', 12],
     ];
     why.columns = wcols.map(c => ({ width: c[2] }));
     why.getCell('A1').value = 'Why these funds passed';
@@ -1606,7 +1657,7 @@ const XP = (() => {
     why.getCell('A2').font = font({ size: 9, color: { argb: A(NAVY) } });
     why.mergeCells(2, 1, 2, 12); why.getRow(2).height = 42;
     why.getCell('A2').alignment = { wrapText: true, vertical: 'top' };
-    const wgroups = [['Fund', 4], ['The screen', 6], ['MICS ETF score', 9], ['Context', 3]];
+    const wgroups = [['Fund', 4], ['The screen', 6], ['MICS ETF score', 9], ['Context', 4]];
     let wc = 1;
     for (const [g, n] of wgroups) {
       if (n > 1) why.mergeCells(4, wc, 4, wc + n - 1);
@@ -1790,15 +1841,14 @@ const XP = (() => {
       const yH = tableBottom + 0.35;
       s2.addText('Most widely held by the superinvestors tracked on Dataroma',
         { x: X0, y: yH, w: CW, h: 0.32, fontFace: HEAD, fontSize: 14, color: NAVY, margin: 0, isTextBox: true });
-      const hc = [{ h: 'Ticker', a: 'left' }, { h: 'Fund', a: 'left' }, { h: 'Asset class', a: 'left' },
-                  { h: 'Investors holding' }, { h: 'Assets $bn' }, { h: 'Cost' }, { h: '1 year' }];
+      const hc = [{ h: 'Ticker', a: 'left' }, { h: 'Fund', a: 'left' }, { h: 'Investors' },
+                  { h: 'Largest holders', a: 'left' }, { h: 'Assets $bn' }, { h: 'Cost' }];
       const hr = [head(hc)];
       held.slice(0, Math.min(5, room)).forEach((r, i) => hr.push(zebra([
         T(r.sym, { bold: true, color: NAVY, align: 'left' }), T(r.name || '', { align: 'left' }),
-        T(r.sector || '', { align: 'left' }), T(fmt.int(r.inv), { align: 'right' }),
-        T(fmt.bn(r.mcap), { align: 'right' }), T(fmt.p2(r.cost), { align: 'right' }),
-        T(fmt.pct(r.r1), { align: 'right' })], i)));
-      s2.addTable(hr, tableOpts([1.1, 3.9, 2.6, 1.45, 1.2, 0.9, 0.98], { y: yH + 0.42, fontSize: 10, rowH: 0.3 }));
+        T(fmt.int(r.inv), { align: 'right' }), T(fit(topHolders(r, 2), 78), { align: 'left' }),
+        T(fmt.bn(r.mcap), { align: 'right' }), T(fmt.p2(r.cost), { align: 'right' })], i)));
+      s2.addTable(hr, tableOpts([0.95, 2.75, 0.9, 5.53, 1.15, 0.85], { y: yH + 0.42, fontSize: 10, rowH: 0.3 }));
     }
     const tally = { Preferred: 0, Acceptable: 0, Weak: 0 };
     D.rows.forEach(r => { if (tally[r.dOp] !== undefined) tally[r.dOp]++; });
@@ -1893,8 +1943,8 @@ const XP = (() => {
           T(fmt.int(r.dScore), { align: 'right', bold: true }),
           T(r.dOp && r.dOp !== 'Not rated' ? r.dOp : '-', { align: 'center', bold: true, color: OPC[r.dOp] || NAVY2 }),
           T(r.mom || '-', { align: 'left' }),
-          T(r.mq ? 'Held' : '', { align: 'center', bold: true, color: GOLD })], i)));
-        s.addTable(rows, tableOpts([1.0, 2.75, 1.65, 0.65, 0.8, 0.65, 0.65, 0.8, 0.55, 0.95, 0.95, 0.73],
+          T(r.mq ? (r.inv ? 'Held by ' + fmt.int(r.inv) : 'Held') : '', { align: 'center', bold: true, color: GOLD })], i)));
+        s.addTable(rows, tableOpts([1.0, 2.65, 1.6, 0.65, 0.8, 0.6, 0.6, 0.8, 0.55, 0.95, 0.95, 0.98],
           { y: 1.7, fontSize: 10, rowH: 0.36 }));
         const mqN = g.rows.filter(r => r.mq).length;
         s.addText(`Assets and returns in US dollars. ` +
@@ -2001,6 +2051,8 @@ const XP = (() => {
       sl.addText((hasInd ? `Peer group: ${r.ind}${r.vsI ? `. Beats its peer group on ${r.vsI} rules and its asset class on ${r.vsS}` : ''}. ` : '')
         + 'Green beats both medians, gold beats one, red beats neither. Medians among rated funds; small peer groups lean on their asset class.',
         { x: X0, y: 5.75, w: 7.1, h: 0.45, fontFace: BODY, fontSize: 8.5, color: NAVY, margin: 0, isTextBox: true, valign: 'top' });
+      if ((r.hs || []).length || r.holders) sl.addText([T('Held by  ', { bold: true, color: NAVY }), T((r.hs || []).length ? fit(topHolders(r, 5), 330) : r.holders)],
+        { x: X0, y: 6.22, w: 7.1, h: 0.62, fontFace: BODY, fontSize: 9, color: INK, margin: 0, isTextBox: true, valign: 'top' });
       // bottom right: recent price performance and where the price sits against its averages
       const xC = 7.95, wC = 4.78;
       heading(sl, 'Price and trend', xC, 4.6);
@@ -2023,6 +2075,7 @@ const XP = (() => {
         tableOpts([wC - 1.3, 1.3], { x: xC, y: 5.72, fontSize: 9, rowH: 0.21 }));
       sl.addNotes(`MICS ETF score from the daily figures${num(r.dCov) === null ? '' : ' (' + r.dCov + '% of expected figures available)'}. `
         + 'The full ETF analysis page adds price history, drawdowns and holdings. '
+        + (r.holders ? 'Superinvestors holding it, with % of their portfolio: ' + r.holders + '. ' : '')
         + (r.link ? 'Full analysis: ' + r.link : ''));
     });
 

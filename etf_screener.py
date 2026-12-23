@@ -833,7 +833,7 @@ PAGE_FIELDS = [('sym', 'ticker', None), ('name', 'name', None), ('gics', None, N
                ('r5', 'r5', 1), ('trk', 'track', 2), ('px', 'price', 4), ('ccy', 'ccy', None), ('ind', None, None),
                ('e50', None, 4), ('e200', 'ema200', 4), ('rsi', 'rsi', 1), ('m1', 'p1m', 1), ('m3', 'p3m', 1),
                ('m6', 'p6m', 1), ('y1', 'p12', 1), ('h52', 'hi52', 4), ('rv', 'relvol', 2), ('alt', None, None),
-               ('altk', 'alt_kind', None), ('ix', 'index', None), ('iss', 'issuer', None)]
+               ('altk', 'alt_kind', None), ('hb', None, None), ('tw', None, None), ('ix', 'index', None), ('iss', 'issuer', None)]
 
 
 def spread(s):
@@ -873,10 +873,15 @@ def page_data(u, meta):
     labels = [lab for n in names for lab in PARTS[n]]
     tick = u.set_index('isin')['ticker'].to_dict()
     pos = {g: i for i, g in enumerate(groups)}
+    people = sorted({h[0] for hs in u['mq_names'] for h in hs})
+    who = {n: i for i, n in enumerate(people)}
+    order = {i: k for k, i in enumerate(u['isin'])}      # a fund's place in rows
     rows, deep = [], {}
     for r in u.to_dict('records'):
         special = {'gics': CLASSES.index(r['class_']) if r['class_'] in CLASSES else None, 'mq': int(r['mq_held'] > 0),
-                   'ind': pos[r['group']], 'alt': tick.get(r['alt']),
+                   'hb': [[who[n], w, act] for n, w, act in r['mq_names']] or None,
+                   # the held US ETF on the same index, for a UCITS fund
+                   'tw': order.get(r['mq_twin']), 'ind': pos[r['group']], 'alt': tick.get(r['alt']),
                    # no trend reading for cash-like funds
                    'e50': None if NO_TREND.search(r['group']) else cell(r['ema50'], 4)}
         rows.append([special[f] if f in special else cell(r[c], dp) for f, c, dp in PAGE_FIELDS])
@@ -890,7 +895,7 @@ def page_data(u, meta):
     long = lambda s: f"{int(s[8:])} {date.fromisoformat(s).strftime('%B %Y')}" if s else 'n/a'
     base = med(market)
     every = 'All asset classes'
-    return {'fields': [f[0] for f in PAGE_FIELDS], 'rows': rows, 'sectors': CLASSES, 'industries': groups,
+    return {'fields': [f[0] for f in PAGE_FIELDS], 'rows': rows, 'sectors': CLASSES, 'industries': groups, 'managers': people,
             'filters': [{'key': k, 'field': f, 'dir': d} for k, f, d in RULES], 'floors': FLOORS, 'startOn': START_ON,
             'tuned': {**{c: med(dist[c], c) for c in CLASSES if c in dist}, every: base}, 'base': {every: base},
             'defaults': base, 'dist': {**dist, every: market}, 'marketDist': market, 'indData': ind,
