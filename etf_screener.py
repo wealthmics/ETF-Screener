@@ -45,6 +45,7 @@ MIN_COVERAGE = 60            # percent of expected figures needed before a verdi
 MIN_GROUP = 8                # smaller peer groups are merged into a broader one
 
 US_EXCHANGES = {'NYSE Arca', 'NASDAQ', 'CBOE', 'NYSE'}
+YAHOO_SUFFIX = {**dict.fromkeys(US_EXCHANGES, ''), 'LSE': '.L', 'LSIN': '.L', 'XETR': '.DE'}
 MAIN_EXCHANGES = {'LSE', 'LSIN', 'EURONEXT', 'XETR', 'SIX'} | US_EXCHANGES
 # funds a superinvestor runs itself, so holding them says nothing
 OWN_FUNDS = {'DUSA', 'DINT', 'DFNL', 'DWLD', 'FPAG', 'FPAS', 'MAVF', 'JGRW', 'TCHP', 'MINN'}
@@ -163,6 +164,17 @@ def pick_listings(e):
     u = e.drop_duplicates('isin').copy()
     u['traded'] = u['isin'].map(total)
     u['lines'] = u['isin'].map(lines)
+    # One line of a fund can carry a wrong return (CSPX in London showed 1% for the year when its
+    # other lines all showed 7%). With three or more lines, one that disagrees gives way.
+    for c in RETURNS:
+        g = e.groupby('isin')[c]
+        mid, n = u['isin'].map(g.median()), u['isin'].map(g.count())
+        u[c] = u[c].where(~((n >= 3) & ((u[c] - mid).abs() > 2)), mid)
+    # Yahoo's symbol follows from a US, London or Xetra ticker, so prefer a line it can be read from
+    known = e[e['exchange'].isin(YAHOO_SUFFIX) & e['ticker'].str.fullmatch(r'[A-Z0-9.]+')].copy()
+    known = known[known['on_us'] | ~known['ticker'].str.contains('.', regex=False)]
+    known['ys'] = known['ticker'].str.replace('.', '-', regex=False) + known['exchange'].map(YAHOO_SUFFIX)
+    u['ys'] = u['isin'].map(known.drop_duplicates('isin').set_index('isin')['ys'])
     # a missing return on the chosen line is filled from another line of the same fund
     for c in RETURNS + ['beta', 'top10', 'holdings', 'yield']:
         u[c] = u[c].fillna(u['isin'].map(e.groupby('isin')[c].median()))
@@ -590,7 +602,7 @@ def build():
 # name in the feed -> (column, decimals)
 FEED = [('isin', 'isin', None), ('t', 'ticker', None), ('n', 'name', None), ('type', 'type', None),
         ('cls', 'class_', None), ('g', 'group', None), ('iss', 'issuer', None), ('ix', 'index', None),
-        ('ex', 'exchange', None), ('ccy', 'ccy', None), ('dom', 'domicile', None),
+        ('ex', 'exchange', None), ('ys', 'ys', None), ('ccy', 'ccy', None), ('dom', 'domicile', None),
         ('strat', 'strategy', None), ('lev', 'leverage', None), ('hedge', 'hedged', None),
         ('pay', 'payout', None), ('lines', 'lines', 0), ('px', 'price', 4), ('cost', 'cost', 4),
         ('aum', 'aum', -4), ('trd', 'traded', -2), ('age', 'age', 1), ('gap', 'gap', 2),
@@ -697,7 +709,7 @@ METHOD = [
      'a fund at Acceptable. Leveraged, inverse and single stock products are not rated, nor are funds under a year old.'),
     ('Peer comparison', 'US listed funds are scored against US listed funds and European funds against European '
      f'funds, unless a side has fewer than {MIN_GROUP}, when the whole group is used.'),
-    ('One row per fund', 'Listings are matched by ISIN. Trading value is the total across exchanges. The line shown '
+    ('One row per fund', 'Listings are matched by ISIN. If one listing shows a return the others do not, the median is used. Trading value is the total across exchanges. The line shown '
      'is the US one, else a US dollar line that really trades, else the busiest.'),
     ('Returns', 'In US dollars. 1, 3 and 5 year returns are total returns on NAV; where TradingView has no NAV '
      'figure for one year the price return is used and marked. The currency effect is measured from funds that '
