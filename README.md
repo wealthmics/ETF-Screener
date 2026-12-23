@@ -1,6 +1,6 @@
 # MICS ETF Screener
 
-Screens US ETFs, UCITS funds against their own peer groups. Built on the same ideas as the
+Screens US listed ETFs and UCITS funds against their own peer groups. Built on the same ideas as the
 MICS stock screener and linked to the deep analysis app.
 
 - Screener: https://wealthmics.github.io/ETF-Screener/
