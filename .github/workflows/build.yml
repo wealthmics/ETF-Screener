@@ -1,0 +1,65 @@
+# Builds the ETF screener and commits the result, which GitHub Pages then serves.
+#   - when a new export is uploaded to data/, or the code changes
+#   - every night, to pick up the newest superinvestor data from the Stock-Screener repo
+#   - on demand: Actions tab, Build ETF screener, Run workflow
+name: Build ETF screener
+
+on:
+  push:
+    branches: [main]
+    paths: ['data/**', 'etf_screener.py', 'template.html', '.github/workflows/build.yml']
+  schedule:
+    - cron: '43 20 * * *'      # 02:13 IST, after the stock screener has rebuilt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-etf-screener
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the newest Dataroma file from Stock-Screener
+        uses: actions/checkout@v4
+        continue-on-error: true          # the copy in data/ is used if this fails
+        with:
+          repository: wealthmics/Stock-Screener
+          path: _stock
+          sparse-checkout: data
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+
+      - run: python etf_screener.py
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html data.js etfs.json output
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "Rebuild the ETF screener"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            # someone pushed meanwhile: put this build's files on top of theirs
+            git fetch origin main
+            git reset --soft origin/main
+            git checkout origin/main -- data etf_screener.py template.html README.md requirements.txt .github
+            git commit -m "Rebuild the ETF screener"
+            sleep 5
+          done
+          echo "Could not push after 3 attempts."
+          exit 1

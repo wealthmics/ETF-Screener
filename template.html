@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETF screener | MICS International</title>
+<style>
+:root{--navy:#1f3864;--deep:#172b4d;--gold:#bf8f00;--ink:#1a1a1a;--line:#d8dee9;--soft:#e9edf3;--canvas:#f4f6fa;--pale:#eef2f8;--good:#1d6b3a;--bad:#a32020}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--canvas)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+.top{background:var(--deep);color:#fff;border-bottom:3px solid var(--gold)}
+.top .in{max-width:1720px;margin:0 auto;padding:14px 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+.top h1{margin:2px 0 0;font-size:22px;font-weight:650}.top small{font-size:12.5px;color:#fff}
+.nav{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
+.nav a{color:#fff;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #5d7299;border-radius:6px;padding:7px 12px}.nav a:hover{background:#24406e}
+.page{max-width:1720px;margin:0 auto;padding:18px 24px 40px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px}
+.side details{border-bottom:1px solid var(--soft);padding:0 16px}.side details:last-child{border:0}
+.side summary{cursor:pointer;font-weight:650;color:var(--navy);padding:13px 0}
+.side .bd{padding:0 0 14px}
+.lab{display:block;font-size:12.5px;font-weight:650;color:var(--navy);margin:10px 0 5px}.lab:first-child{margin-top:0}
+.side select,.side input[type=search],.num{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.num{width:92px;text-align:right;padding:5px 8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:9px 4px;font-weight:600;color:var(--navy);cursor:pointer;border-left:1px solid var(--line)}.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.row{display:flex;align-items:center;gap:9px;min-height:32px}.row label{flex:1;cursor:pointer}.row .val{font-variant-numeric:tabular-nums;font-size:12.5px;text-align:right}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy);flex:0 0 auto;margin:0}input[type=range]{width:100%;accent-color:var(--navy)}
+.hint{font-size:12.5px;margin:6px 0 0}
+.sum{padding:14px 18px;display:flex;gap:10px 28px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sum b.big{font-size:26px;font-weight:650;color:var(--navy);line-height:1}.sum p{margin:2px 0 0;font-size:13px}
+.sum .stats{display:flex;gap:22px;flex-wrap:wrap}.sum .stats b{display:block;font-size:16px;color:var(--navy)}.sum .stats span{font-size:12.5px}
+.btn{border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:600;border-radius:6px;padding:7px 12px;cursor:pointer}.btn:hover{background:var(--pale)}.btn.p{background:var(--navy);color:#fff}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--navy);text-align:left;padding:0;vertical-align:bottom;white-space:nowrap}
+th button{all:unset;box-sizing:border-box;width:100%;padding:9px 9px;color:#fff;font-weight:650;cursor:pointer}th button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+th.x{width:34px}td{padding:8px 9px;border-top:1px solid var(--soft);vertical-align:top}
+tbody tr:hover>td{background:#f8fafc}
+td:nth-child(2),th:nth-child(2){position:sticky;left:0;z-index:1}td:nth-child(2){background:#fff;min-width:235px;max-width:290px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.neg{color:var(--bad)}
+td small{display:block;font-size:12px}
+.tk{font-weight:700;color:var(--navy);text-underline-offset:3px}
+.tag{display:inline-block;font-size:11px;font-weight:650;border:1px solid var(--navy);color:var(--navy);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.tag.UCITS{background:var(--navy);color:#fff}.tag.ETC{background:#fbf3dc;border-color:var(--gold);color:#5c4500}
+.star{color:var(--gold);margin-left:5px}
+.v{font-weight:650;white-space:nowrap}.v.Preferred{color:var(--good)}.v.Weak{color:var(--bad)}
+.more{border:0;background:none;color:var(--navy);font-weight:600;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+tr.d>td,tr.d:hover>td{background:var(--pale);position:static!important;max-width:none}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;padding:6px 4px 10px;max-width:1150px;position:sticky;left:12px}
+.det h3{margin:0 0 8px;font-size:13.5px;color:var(--navy)}
+.bar{display:grid;grid-template-columns:minmax(120px,1fr) 90px 28px;gap:9px;align-items:center;margin:5px 0;font-size:12.5px}.bar i{display:block;height:8px;background:#fff;border-radius:4px;overflow:hidden}.bar i:before{content:"";display:block;height:8px;width:var(--w);background:var(--gold)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.det ul{margin:0;padding-left:17px}.det li{margin:3px 0}
+.foot{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.foot select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.none{padding:34px 20px;text-align:center}
+#cmp{padding:14px 18px;margin-bottom:12px;overflow-x:auto}#cmp h2{font-size:16px;margin:0 0 10px;color:var(--navy)}
+#cmp table{width:auto;min-width:520px}#cmp th{padding:8px 10px;color:#fff}#cmp td:nth-child(2),#cmp th:nth-child(2){position:static;min-width:130px}#cmp td.best{font-weight:700;color:var(--good)}
+.method{padding:6px 18px 14px;margin-top:14px}.method summary{font-weight:650;color:var(--navy);cursor:pointer;padding:8px 0}.method dt{font-weight:650;margin-top:10px}.method dd{margin:2px 0 0;max-width:900px}
+#msg{font-size:13px;color:var(--bad);width:100%}
+@media(max-width:1000px){.page{grid-template-columns:minmax(0,1fr);padding:12px}.top .in{padding:12px}.acts{margin-left:0}td:nth-child(2){min-width:170px;max-width:190px}}
+</style></head><body>
+<header class="top"><div class="in"><div><small>MICS International</small><h1>ETF screener</h1></div>
+<nav class="nav"><small id="dates"></small><a id="l-stock">Stock screener</a><a id="l-deep">ETF deep analysis</a></nav></div></header>
+<div class="page">
+<aside class="card side" aria-label="Filters">
+<details open><summary>What to look at</summary><div class="bd">
+<span class="lab" id="lt">Fund type</span><div class="seg" id="type" role="group" aria-labelledby="lt"><button data-v="US">US ETFs</button><button data-v="EU">UCITS</button><button data-v="">Both</button></div>
+<p class="hint" id="typehint"></p>
+<label class="lab" for="q">Search</label><input id="q" type="search" placeholder="Ticker, name, ISIN, index or issuer">
+<label class="lab" for="cls">Asset class</label><select id="cls"></select>
+<label class="lab" for="grp">Peer group</label><select id="grp"></select>
+<label class="lab" for="pay">Dividends</label><select id="pay"><option value="">Any</option><option value="Distributes">Paid out</option><option value="Reinvests">Reinvested</option></select>
+<label class="lab" for="hedge">Currency hedging</label><select id="hedge"><option value="">Any</option><option value="Unhedged">Unhedged</option><option value="Hedged">Hedged</option></select>
+<label class="lab" for="mq">Marquee investors</label><select id="mq"><option value="">All funds</option><option value="any">Held by any</option><option value="spec">Specific exposure</option><option value="conv">Specific, at least 1% of a portfolio</option></select>
+<label class="lab" for="ver">Verdict</label><select id="ver"><option value="">Any rated fund</option><option value="Preferred">Preferred</option><option value="Acceptable">Preferred or Acceptable</option><option value="all">Include unrated funds</option></select>
+</div></details>
+<details open><summary>Safety floors</summary><div class="bd" id="floors"></div></details>
+<details open><summary>Peer group bars</summary><div class="bd"><p class="hint" style="margin:0 0 8px">Each ticked figure must beat the bar of the fund's own peer group.</p><div id="crit"></div>
+<label class="lab" for="str">Strictness: <span id="strv"></span></label><input type="range" id="str" min="-30" max="20" step="5"></div></details>
+<details open><summary>Momentum</summary><div class="bd"><div class="row"><input type="checkbox" id="mon"><label for="mon">Filter by momentum stage</label></div><div id="stages"></div>
+<span class="lab">What counts as Early</span><div id="conds"></div></div></details>
+<details open><summary>Settings</summary><div class="bd"><button class="btn" id="reset">Reset everything</button><p class="hint">Your choices are remembered in this browser.</p></div></details>
+</aside>
+<main>
+<section class="card sum" aria-live="polite"><div><b class="big" id="cnt"></b><p id="desc"></p></div><div class="stats" id="stats"></div>
+<div class="acts"><button class="btn p" id="xl">Excel</button><button class="btn" id="pp">PowerPoint</button><button class="btn" id="cs">CSV</button></div><div id="msg" role="alert"></div></section>
+<section class="card" id="cmp" hidden></section>
+<section class="card"><div class="tw"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div><div class="none" id="none" hidden></div>
+<div class="foot"><span id="pg"></span><span><label for="per">Rows</label> <select id="per"><option>25</option><option>50</option><option>100</option></select> <button class="btn" id="prev">Previous</button> <button class="btn" id="next">Next</button></span></div></section>
+<details class="card method"><summary>How the ratings work, and their limits</summary><dl id="meth"></dl></details>
+</main></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+const D=window.ETF_DATA,$=i=>document.getElementById(i);
+if(!D){document.querySelector('main').innerHTML='<div class="card none">The fund data did not load. Refresh the page; if that does not help, the nightly build has not published data.js yet.</div>';throw new Error('no data')}
+const F=D.rows.map(r=>{const o={};D.cols.forEach((c,i)=>o[c]=r[i]);o.ag=o.gap==null?null:Math.abs(o.gap);return o}),BY=new Map(F.map(f=>[f.isin,f]));
+const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NA='n/a',P=(v,d=1)=>v==null?NA:v.toFixed(d)+'%',X=(v,d=2)=>v==null?NA:v.toFixed(d),M=v=>v==null?NA:v>=1e12?'$'+(v/1e12).toFixed(2)+'tn':v>=1e9?'$'+(v/1e9).toFixed(1)+'bn':v>=1e6?'$'+(v/1e6).toFixed(v<1e7?1:0)+'m':'$'+Math.round(v/1e3)+'k',day=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):NA;
+const PIL=Object.keys(D.weights);
+// ---------------------------------------------------------------- rules
+const CR=[['cost','Cost a year',0,v=>P(v,2)],['r1','1 year return',1,P],['r3','3 year return, a year',1,P],['r5','5 year return, a year',1,P],['f3','3 month flows (US funds)',1,P],['f12','1 year flows (US funds)',1,P],['vol','Volatility, 1 month',0,v=>P(v,2)],['beta','Beta, 5 years',0,X],['top','Top 10 weight',0,P],['nh','Number of holdings',1,v=>v==null?NA:v.toLocaleString('en-GB')],['yld','Dividend yield',1,v=>P(v,2)]];
+const FL=[['aum','Assets, at least ($m)',1e6,1],['trd','Traded a day, at least ($m)',1e6,1],['age','Age, at least (years)',1,1],['ag','Gap to NAV, at most (%)',1,0]];
+const ST=['Early','Established','No clear trend','Extended','Downtrend'],STT={Early:'Early, just turning up',Established:'Established uptrend'};
+const CO=['Trend turning up','Not yet stretched','RSI between 50 and 70','Gaining pace','Room below its 52 week high','Volume confirms'];
+const DEF=()=>({type:'',q:'',cls:'',grp:'',pay:'',hedge:'',mq:'',ver:'',fl:{aum:[1,100],trd:[1,.25],age:[1,3],ag:[1,1]},cr:['cost','r3'],str:0,mon:false,st:['Early','Established'],co:[0,1,2,3,4,5],sk:'sc',dir:-1,per:25});
+let S=DEF(),page=0,open=new Set(),pick=[],out=[];
+try{const s=JSON.parse(localStorage.getItem('mics-etf-1'));if(s&&typeof s==='object')S={...S,...s,fl:{...S.fl,...s.fl}}}catch(e){}
+const keep=()=>{try{localStorage.setItem('mics-etf-1',JSON.stringify(S))}catch(e){}};
+const inType=f=>!S.type||(S.type==='US'?f.type==='US':f.type==='UCITS'||f.type==='ETC');
+const stage=f=>{if(!f.base)return null;for(const i of S.co)if(f.cond[i]!=='1')return f.base;return S.co.length?'Early':f.base};
+// ---------------------------------------------------------------- bars: the group's own distribution, within the chosen fund type
+let bars={},barKey='';
+function getBar(g,k){const id=S.type+'|'+k;if(!bars[id]){const m={};for(const f of F)if(inType(f)&&f.cls!=='Leveraged and inverse'&&f[k]!=null)(m[f.g]??=[]).push(f[k]);for(const a in m)m[a].sort((x,y)=>x-y);bars[id]=m}
+ const a=bars[id][g];if(!a||a.length<5)return null;const hi=CR.find(c=>c[0]===k)[2],p=Math.min(99,Math.max(1,50+S.str)),q=(hi?p:100-p)/100*(a.length-1),l=Math.floor(q);return a[l]+(a[Math.min(l+1,a.length-1)]-a[l])*(q-l)}
+let ranks={},rkType=null;
+function rank(){if(rkType===S.type)return;rkType=S.type;ranks={};const m={};for(const f of F)if(f.sc!=null&&inType(f))(m[f.g]??=[]).push(f);for(const g in m){m[g].sort((a,b)=>b.sc-a.sc);let r=0;m[g].forEach((f,i)=>{if(!i||f.sc!==m[g][i-1].sc)r=i+1;ranks[f.isin]=[r,m[g].length]})}}
+function base(f){ // everything but momentum
+ if(!inType(f))return false;if(S.cls&&f.cls!==S.cls)return false;if(S.grp&&f.g!==S.grp)return false;
+ if(S.ver!=='all'){if(f.sc==null)return false;if(S.ver==='Preferred'&&f.v!=='Preferred')return false;if(S.ver==='Acceptable'&&f.v==='Weak')return false}
+ if(S.pay&&f.pay!==S.pay)return false;if(S.hedge&&f.hedge!==S.hedge)return false;
+ if(S.mq&&(!f.mh||(S.mq!=='any'&&f.mk!=='Specific exposure')||(S.mq==='conv'&&f.mt<1)))return false;
+ for(const[k,,u,hi]of FL){const[on,v]=S.fl[k];if(on&&(f[k]==null||(hi?f[k]<v*u:f[k]>v*u)))return false}
+ for(const k of S.cr){const b=getBar(f.g,k);if(b==null)continue;if(f[k]==null&&k[0]==='f'&&f.type!=='US')continue;if(f[k]==null||(CR.find(c=>c[0]===k)[2]?f[k]<b:f[k]>b))return false}
+ return true}
+const words=()=>S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const hits=(f,w)=>{const t=(f.t+' '+f.n+' '+f.isin+' '+(f.ix||'')+' '+(f.iss||'')).toLowerCase();return w.every(x=>t.includes(x))};
+// ---------------------------------------------------------------- table
+const pc=(v,d=1)=>`<span class="${v<0?'neg':''}">${P(v,d)}</span>`,deep=f=>D.deep+'/?view=etf&isin='+encodeURIComponent(f.isin);
+const TB=[['Fund','t',f=>`<a class="tk" href="${E(deep(f))}" target="_blank" rel="noopener">${E(f.t)}</a><span class="tag ${E(f.type)}">${E(f.type)}</span>${f.mh?`<span class="star" title="${E(f.mk)}, ${f.mh} holders">&#9733;</span>`:''}<small>${E(f.n)}</small><button class="more" data-m="${E(f.isin)}" aria-expanded="${open.has(f.isin)}">${open.has(f.isin)?'Hide detail':'Show detail'}</button>`],
+['Verdict','sc',f=>`<span class="v ${E(f.v.split(' ')[0])}">${E(f.v)}</span><small>${f.sc==null?'':f.sc+' of 100'}${f.flags.length?(f.sc==null?'':', ')+f.flags.length+(f.flags.length>1?' flags':' flag'):''}</small>`],
+['Peer group','g',f=>`${E(f.g)}<small>${ranks[f.isin]?`Rank ${ranks[f.isin][0]} of ${ranks[f.isin][1]}`:''}</small>`],
+['Cost','cost',f=>P(f.cost,2),1],['Assets','aum',f=>M(f.aum),1],['Traded a day','trd',f=>M(f.trd),1],
+['1 year','r1',f=>pc(f.r1)+(f.r1p&&f.r1!=null?'<small>price only</small>':''),1],['3 yr a year','r3',f=>pc(f.r3),1],['5 yr a year','r5',f=>pc(f.r5),1],
+['3 month flows','f3',f=>pc(f.f3),1],['Yield','yld',f=>P(f.yld,2),1],['Volatility','vol',f=>P(f.vol,2),1],['Top 10','top',f=>P(f.top),1],
+['Momentum','mom',f=>{const s=stage(f);return s?E(s)+`<small>${f.mom} of 100</small>`:NA}],
+['Marquee held','mh',f=>f.mh?`${f.mh} ${f.mh>1?'investors':'investor'}<small>${E(f.mk)}, top ${P(f.mt)}</small>`:'None'],
+['UCITS alternative','altk',f=>{const a=BY.get(f.alt);return a?`<a class="tk" href="${E(deep(a))}" target="_blank" rel="noopener">${E(a.t)}</a><small>${E(f.altk)}, ${P(a.cost,2)}</small>`:f.type==='US'?'None found':''}]];
+$('hd').innerHTML='<th class="x"><span style="padding:9px;color:#fff;font-size:12px" title="Tick up to four funds to compare them">Pick</span></th>'+TB.map((c,i)=>`<th scope="col"><button type="button" data-i="${i}">${c[0]}</button></th>`).join('');
+function detail(f){const say=(n,i)=>{let o=0;for(let j=0;j<i;j++)o+=D.parts[PIL[j]].length;return D.parts[n].map((l,j)=>[l,f.det[o+j]]).filter(x=>x[1]!=null)};
+ const bar=(l,v)=>`<div class="bar"><span>${E(l)}</span><i style="--w:${v??0}%"></i><span>${v??NA}</span></div>`;
+ const all=PIL.flatMap((n,i)=>say(n,i)),up=all.filter(x=>x[1]>=70).sort((a,b)=>b[1]-a[1]).slice(0,3),dn=all.filter(x=>x[1]<=35).sort((a,b)=>a[1]-b[1]).slice(0,3),li=a=>a.length?a.map(x=>`<li>${E(x[0])}, ${x[1]} of 100</li>`).join(''):'<li>Nothing stands out</li>';
+ return `<div class="det"><div><h3>Score by pillar</h3>${PIL.map((n,i)=>bar(n+' ('+D.weights[n]+'%)',f.pil[i])).join('')}<p class="hint">Leaving timing out, the fund itself scores ${f.fs??NA}.</p></div>
+ <div><h3>Lifting the score</h3><ul>${li(up)}</ul><h3 style="margin-top:12px">Holding it back</h3><ul>${li(dn)}</ul></div>
+ <div><h3>Red flags</h3><ul>${f.flags.length?f.flags.map(x=>`<li>${E(x)}</li>`).join(''):'<li>None</li>'}</ul><h3 style="margin-top:12px">Early signal conditions</h3><ul>${CO.map((c,i)=>`<li>${c}: ${f.cond[i]==='1'?'yes':f.cond[i]==='0'?'no':'no data'}</li>`).join('')}</ul></div>
+ <div><h3>About the fund</h3><ul><li>${E(f.iss||'Issuer not given')}, registered in ${E(f.dom||NA)}</li><li>Index: ${E(f.ix||NA)}</li><li>${E(f.ex)} in ${E(f.ccy)}, ${f.lines} ${f.lines>1?'listings':'listing'}</li><li>Dividends: ${f.pay==='Reinvests'?'reinvested':f.pay==='Distributes'?'paid out':NA}. ${E(f.hedge||'')}</li><li>${f.age==null?'Age not given':f.age+' years old'}, ${f.nh==null?'holdings not given':f.nh.toLocaleString('en-GB')+' holdings'}</li><li>ISIN ${E(f.isin)}</li></ul></div></div>`}
+function draw(){const pages=Math.max(1,Math.ceil(out.length/S.per));page=Math.min(page,pages-1);const r=out.slice(page*S.per,(page+1)*S.per);
+ $('tb').innerHTML=r.map(f=>`<tr><td><input type="checkbox" data-p="${E(f.isin)}" ${pick.includes(f.isin)?'checked':''} aria-label="Compare ${E(f.t)}"></td>${TB.map(c=>`<td class="${c[3]?'n':''}">${c[2](f)}</td>`).join('')}</tr>${open.has(f.isin)?`<tr class="d"><td colspan="${TB.length+1}">${detail(f)}</td></tr>`:''}`).join('');
+ $('pg').textContent=out.length?`${page*S.per+1} to ${Math.min(out.length,(page+1)*S.per)} of ${out.length.toLocaleString('en-GB')}`:'';$('prev').disabled=!page;$('next').disabled=page>=pages-1;
+ document.querySelectorAll('#hd th[scope]').forEach((t,i)=>t.setAttribute('aria-sort',TB[i][1]===S.sk?(S.dir>0?'ascending':'descending'):'none'))}
+const med=(a,k)=>{const v=a.map(f=>f[k]).filter(x=>x!=null).sort((x,y)=>x-y);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:null};
+function describe(){const t={US:'US listed ETFs',EU:'UCITS and ETCs','':'US and European funds'}[S.type];return `${S.grp||S.cls||t}${S.grp||S.cls?', '+t:''}. ${S.cr.length} peer bar${S.cr.length===1?'':'s'} at the ${50+S.str}th percentile${S.mon?', momentum filter on':''}.`}
+function run(first){rank();const w=words(),pre=F.filter(f=>base(f)&&(!w.length||hits(f,w)));const n={};pre.forEach(f=>{const s=stage(f);n[s]=(n[s]||0)+1});ST.forEach((s,i)=>$('sn'+i).textContent=(n[s]||0).toLocaleString('en-GB'));
+ out=S.mon?pre.filter(f=>S.st.includes(stage(f))):pre;const k=S.sk,d=S.dir;
+ out.sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return y==null?0:1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y):x-y;return c?c*d:(b.aum||0)-(a.aum||0)});
+ $('cnt').textContent=out.length.toLocaleString('en-GB')+(out.length===1?' fund passes':' funds pass');$('desc').textContent=describe();
+ const c=q=>out.filter(q).length;$('stats').innerHTML=[['US listed',c(f=>f.type==='US')],['UCITS',c(f=>f.type==='UCITS')],['Preferred',c(f=>f.v==='Preferred')],['Marquee held',c(f=>f.mh>0)],['Median cost',P(med(out,'cost'),2)]].map(x=>`<div><b>${typeof x[1]==='number'?x[1].toLocaleString('en-GB'):x[1]}</b><span>${x[0]}</span></div>`).join('');
+ const none=!out.length;$('none').hidden=!none;if(none){const all=w.length?F.filter(f=>hits(f,w)).slice(0,1)[0]:null;$('none').textContent=all?`${all.t} (${all.n}) is in the data but fails a filter. Set Verdict to "Include unrated funds", untick the floors or bars, or choose Both.`:'No funds pass these rules. Loosen the strictness, untick a bar or pick a wider peer group.'}
+ if(!first)page=0;bvals();draw();keep()}
+function bvals(){CR.forEach(c=>{const e=$('bv-'+c[0]);let t='';if(S.grp){const b=getBar(S.grp,c[0]);t=b==null?'not used':(c[2]?'at least ':'at most ')+c[3](b)}e.textContent=t});$('strv').textContent=S.str?`${Math.abs(S.str)} points ${S.str>0?'stricter':'looser'}`:'as set, 50th percentile'}
+// ---------------------------------------------------------------- compare
+const CMP=[['Verdict',f=>f.sc==null?f.v:f.v+', '+f.sc],['Fund score, no timing',f=>f.fs??NA,'fs',1],['Peer group',f=>f.g],['Index',f=>f.ix||NA],['Cost a year',f=>P(f.cost,2),'cost',0],['Assets',f=>M(f.aum),'aum',1],['Traded a day',f=>M(f.trd),'trd',1],['Age, years',f=>f.age??NA,'age',1],['1 year return',f=>P(f.r1),'r1',1],['3 years, a year',f=>P(f.r3),'r3',1],['5 years, a year',f=>P(f.r5),'r5',1],['Volatility, 1 month',f=>P(f.vol,2),'vol',0],['Top 10 weight',f=>P(f.top),'top',0],['3 month flows',f=>P(f.f3),'f3',1],['Yield',f=>P(f.yld,2)],['Dividends',f=>f.pay==='Reinvests'?'Reinvested':f.pay==='Distributes'?'Paid out':NA],['Momentum',f=>stage(f)||NA],['Marquee held',f=>f.mh?f.mh+', '+f.mk:'None'],['Registered in',f=>f.dom||NA]];
+function compare(){const f=pick.map(i=>BY.get(i));$('cmp').hidden=!f.length;if(!f.length)return;$('cmp').innerHTML=`<h2>Side by side</h2>${f.length<2?'<p class="hint">Tick another fund to compare it with '+E(f[0].t)+'.</p>':`<table><thead><tr><th></th>${f.map(x=>`<th scope="col">${E(x.t)} (${E(x.type)})</th>`).join('')}</tr></thead><tbody>${CMP.map(([l,g,k,hi])=>{const v=k?f.map(x=>x[k]).filter(x=>x!=null):[],b=v.length>1&&new Set(v).size>1?(hi?Math.max(...v):Math.min(...v)):null;return `<tr><td><b>${l}</b></td>${f.map(x=>`<td class="${b!=null&&x[k]===b?'best':''}">${E(g(x))}</td>`).join('')}</tr>`}).join('')}</tbody></table>`}<p><button class="btn" id="clr">Clear comparison</button></p>`;$('clr').onclick=()=>{pick=[];compare();draw()}}
+// ---------------------------------------------------------------- exports
+const LIB={ExcelJS:['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'],PptxGenJS:['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/PptxGenJS/3.12.0/pptxgen.bundle.js']};
+async function lib(n){for(const u of LIB[n]){if(window[n])return;await new Promise(r=>{const s=document.createElement('script');s.src=u;s.onload=s.onerror=r;document.head.append(s)})}if(!window[n])throw new Error('The export library did not load. It needs internet access to cdn.jsdelivr.net. CSV works without it.')}
+const XC=[['Ticker','t',10],['Fund','n',46],['Type','type',8],['ISIN','isin',15],['Peer group','g',30],['Verdict','v',13],['Score','sc',8],['Fund score, no timing','fs',11],['Rank in group',f=>ranks[f.isin]?.[0],9],['Cost % a year','cost',9,'0.00'],['Assets, USD m',f=>f.aum==null?null:f.aum/1e6,13,'#,##0'],['Traded a day, USD m',f=>f.trd==null?null:f.trd/1e6,13,'#,##0.0'],['Age, years','age',8],['1 year %','r1',9,'0.0'],['3 years % a year','r3',9,'0.0'],['5 years % a year','r5',9,'0.0'],['3 month flows %','f3',9,'0.0'],['1 year flows %','f12',9,'0.0'],['Yield %','yld',8,'0.00'],['Volatility %','vol',9,'0.00'],['Beta','beta',7,'0.00'],['Top 10 %','top',8,'0.0'],['Holdings','nh',9,'#,##0'],['Gap to NAV %','gap',9,'0.00'],['Momentum',f=>stage(f),15],['Momentum score','mom',10],['Marquee holders',f=>f.mh||null,10],['Marquee reading','mk',19],['UCITS alternative',f=>BY.get(f.alt)?.t,12],['Match','altk',17],['Red flags',f=>f.flags.join('; '),60]];
+const xv=(c,f)=>(typeof c[1]==='function'?c[1](f):f[c[1]])??null,stem=()=>`MICS_ETF_screen_${({US:'US',EU:'UCITS','':'US-and-UCITS'})[S.type]}${S.grp?'_'+S.grp.replace(/[^A-Za-z0-9]+/g,'-'):''}_${D.as_of}`;
+function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+const rules=()=>[['Funds passing',out.length],['Fund type',{US:'US ETFs',EU:'UCITS and ETCs','':'Both'}[S.type]],['Asset class',S.cls||'All'],['Peer group',S.grp||'All'],...FL.filter(x=>S.fl[x[0]][0]).map(x=>[x[1],S.fl[x[0]][1]]),['Peer bars',S.cr.map(k=>CR.find(c=>c[0]===k)[1]).join(', ')||'None'],['Bars set at',`${50+S.str}th percentile of each peer group`],['Momentum',S.mon?S.st.join(', '):'Not filtered'],['ETF data',day(D.as_of)],['Marquee data',day(D.marquee_as_of)]];
+function groups(){const m={};out.forEach(f=>(m[f.g]??=[]).push(f));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)}
+async function excel(){await lib('ExcelJS');const wb=new ExcelJS.Workbook(),hd=(w,n)=>{const r=w.getRow(n);r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3864'}};c.alignment={wrapText:true,vertical:'middle'}})};
+ const a=wb.addWorksheet('Summary');a.columns=[{width:38},{width:32},{width:12},{width:14},{width:16},{width:16}];rules().forEach(r=>a.addRow(r).getCell(1).font={bold:true});a.addRow([]);a.addRow(['Peer group','Top scored fund','Funds','Median cost %','Median 1 year %','Median 3 yr a year %']);hd(a,a.rowCount);
+ groups().forEach(([g,x])=>{const b=x.reduce((p,q)=>(q.sc??-1)>(p.sc??-1)?q:p),r=a.addRow([g,b.t+', '+b.n,x.length,med(x,'cost'),med(x,'r1'),med(x,'r3')]);r.getCell(4).numFmt='0.00';r.getCell(5).numFmt=r.getCell(6).numFmt='0.0'});
+ const w=wb.addWorksheet('Results',{views:[{state:'frozen',xSplit:2,ySplit:1}]});w.columns=XC.map(c=>({header:c[0],width:c[2],style:c[3]?{numFmt:c[3]}:{}}));out.forEach(f=>w.addRow(XC.map(c=>xv(c,f))));hd(w,1);w.autoFilter={from:{row:1,column:1},to:{row:1,column:XC.length}};
+ const m=wb.addWorksheet('Method');m.columns=[{width:24},{width:115}];D.method.forEach(r=>{const x=m.addRow(r);x.getCell(1).font={bold:true};x.getCell(2).alignment={wrapText:true}});
+ save(new Blob([await wb.xlsx.writeBuffer()]),stem()+'.xlsx')}
+async function ppt(){await lib('PptxGenJS');const p=new PptxGenJS();p.layout='LAYOUT_WIDE';const N='1F3864',K='1A1A1A',foot=s=>s.addText(`MICS International  |  ETF data ${day(D.as_of)}`,{x:.6,y:7,w:9,h:.3,fontSize:9,color:K}),head=t=>{const s=p.addSlide();s.addText(t,{x:.6,y:.35,w:12.1,h:.7,fontSize:24,color:N,fontFace:'Georgia',valign:'bottom'});s.addShape('line',{x:.6,y:1.15,w:12.1,h:0,line:{color:'BF8F00',width:1.5}});foot(s);return s},
+ H=a=>a.map(t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:N}}})),tab=(s,h,r,w)=>s.addTable([H(h),...r.map(x=>x.map(t=>String(t??NA)))],{x:.6,y:1.4,w:12.1,colW:w,fontSize:11,color:K,border:{type:'solid',pt:.5,color:'D8DEE9'},rowH:.36,valign:'middle'});
+ const c=p.addSlide();c.background={color:'172B4D'};c.addText('ETF screen',{x:.8,y:2.5,w:11,h:.9,fontSize:38,color:'FFFFFF',fontFace:'Georgia'});c.addText(`${out.length.toLocaleString('en-GB')} funds passed. ${describe()}`,{x:.8,y:3.5,w:11,h:.8,fontSize:16,color:'FFFFFF'});c.addText(`MICS International, ${day(D.as_of)}`,{x:.8,y:6.5,w:11,h:.4,fontSize:12,color:'FFFFFF'});
+ const line=f=>[f.t,f.n.length>44?f.n.slice(0,42)+'...':f.n,f.type,f.sc,P(f.cost,2),M(f.aum),P(f.r1),P(f.r3),stage(f)],hh=['Ticker','Fund','Type','Score','Cost','Assets','1 year','3 yr a year','Momentum'],ww=[1.1,4.2,.9,.8,.9,1.1,.95,1.05,1.1];
+ tab(head('Highest scored funds'),hh,[...out].sort((a,b)=>(b.sc??-1)-(a.sc??-1)).slice(0,13).map(line),ww);
+ tab(head('How the funds were selected'),['Setting','Value'],rules(),[4,8.1]);
+ groups().slice(0,8).forEach(([g,x])=>tab(head(`${g}: ${x.length} passed`),hh,[...x].sort((a,b)=>(b.sc??-1)-(a.sc??-1)).slice(0,12).map(line),ww));
+ const s=head('Reading these results');s.addText(D.method.filter(m=>['What the score is','Returns','Tax','Limits'].includes(m[0])).map(m=>({text:m[0]+'. '+m[1],options:{breakLine:true,paraSpaceAfter:9}})).concat([{text:'A screen is a starting point for research. It is not a recommendation.'}]),{x:.6,y:1.4,w:12.1,h:4.8,fontSize:14,color:K,valign:'top'});
+ await p.writeFile({fileName:stem()+'.pptx'})}
+function csv(){const q=v=>{v=v??'';if(typeof v==='number')return Math.round(v*1e4)/1e4;v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};save(new Blob(['\ufeff'+[XC.map(c=>q(c[0])).join(','),...out.map(f=>XC.map(c=>q(xv(c,f))).join(','))].join('\r\n')],{type:'text/csv'}),stem()+'.csv')}
+[['xl',excel],['pp',ppt],['cs',csv]].forEach(([i,fn])=>$(i).onclick=async()=>{const b=$(i),t=b.textContent;$('msg').textContent='';if(!out.length){$('msg').textContent='There is nothing to export. Loosen the rules first.';return}b.disabled=true;b.textContent='Preparing';try{await fn()}catch(e){$('msg').textContent=e.message}b.disabled=false;b.textContent=t});
+// ---------------------------------------------------------------- controls
+const count=(k,q)=>{const m={};F.forEach(f=>{if(q(f))m[f[k]]=(m[f[k]]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))};
+function lists(){const o=(all,a)=>`<option value="">${all}</option>`+a.map(([v,n])=>`<option value="${E(v)}">${E(v)} (${n})</option>`).join('');const c=count('cls',inType);if(S.cls&&!c.some(x=>x[0]===S.cls))S.cls='';$('cls').innerHTML=o('All',c);const g=count('g',f=>inType(f)&&(!S.cls||f.cls===S.cls));if(S.grp&&!g.some(x=>x[0]===S.grp))S.grp='';$('grp').innerHTML=o('All',g);$('cls').value=S.cls;$('grp').value=S.grp;
+ $('typehint').textContent={US:'Funds listed on US exchanges.',EU:'UCITS funds, plus ETCs for metals and crypto, which cannot be UCITS.','':'Everything, ranked together. Verdicts still compare like with like.'}[S.type];document.querySelectorAll('#type button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.type))}
+$('floors').innerHTML=FL.map(x=>`<div class="row"><input type="checkbox" id="f-${x[0]}"><label for="f-${x[0]}">${x[1]}</label><input class="num" type="number" min="0" step="any" id="n-${x[0]}" aria-label="${x[1]}"></div>`).join('');
+$('crit').innerHTML=CR.map(c=>`<div class="row"><input type="checkbox" id="c-${c[0]}"><label for="c-${c[0]}">${c[1]}</label><span class="val" id="bv-${c[0]}"></span></div>`).join('');
+$('stages').innerHTML=ST.map((s,i)=>`<div class="row"><input type="checkbox" id="s-${i}"><label for="s-${i}">${STT[s]||s}</label><span class="val" id="sn${i}"></span></div>`).join('');
+$('conds').innerHTML=CO.map((s,i)=>`<div class="row"><input type="checkbox" id="k-${i}"><label for="k-${i}">${s}</label></div>`).join('');
+function fill(){lists();['q','pay','hedge','mq','ver'].forEach(i=>$(i).value=S[i]);FL.forEach(x=>{$('f-'+x[0]).checked=!!S.fl[x[0]][0];$('n-'+x[0]).value=S.fl[x[0]][1]});CR.forEach(c=>$('c-'+c[0]).checked=S.cr.includes(c[0]));$('str').value=S.str;$('mon').checked=S.mon;ST.forEach((s,i)=>$('s-'+i).checked=S.st.includes(s));CO.forEach((s,i)=>$('k-'+i).checked=S.co.includes(i));$('per').value=S.per}
+const tog=(a,v,on)=>on?[...new Set([...a,v])]:a.filter(x=>x!==v);
+document.querySelectorAll('#type button').forEach(b=>b.onclick=()=>{S.type=b.dataset.v;lists();run()});
+$('cls').onchange=e=>{S.cls=e.target.value;if(S.cls==='Leveraged and inverse'||S.cls==='Not classified'){S.ver='all';$('ver').value='all'}lists();run()};['grp','pay','hedge','mq','ver'].forEach(i=>$(i).onchange=e=>{S[i]=e.target.value;run()});
+let tm;$('q').oninput=e=>{S.q=e.target.value;clearTimeout(tm);tm=setTimeout(run,160)};
+FL.forEach(x=>{$('f-'+x[0]).onchange=e=>{S.fl[x[0]][0]=e.target.checked?1:0;run()};$('n-'+x[0]).onchange=e=>{const v=parseFloat(e.target.value);if(v>=0){S.fl[x[0]]=[1,v];$('f-'+x[0]).checked=true;run()}else e.target.value=S.fl[x[0]][1]}});
+CR.forEach(c=>$('c-'+c[0]).onchange=e=>{S.cr=tog(S.cr,c[0],e.target.checked);run()});$('str').oninput=e=>{S.str=+e.target.value;run()};
+$('mon').onchange=e=>{S.mon=e.target.checked;run()};ST.forEach((s,i)=>$('s-'+i).onchange=e=>{S.st=tog(S.st,s,e.target.checked);if(e.target.checked){S.mon=true;$('mon').checked=true}run()});CO.forEach((s,i)=>$('k-'+i).onchange=e=>{S.co=tog(S.co,i,e.target.checked).sort();run()});
+$('reset').onclick=()=>{S=DEF();pick=[];open.clear();fill();compare();run()};$('per').onchange=e=>{S.per=+e.target.value;page=0;draw();keep()};$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};
+$('hd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=TB[b.dataset.i][1];S.dir=k===S.sk?-S.dir:['t','g','cost','vol','top','altk'].includes(k)?1:-1;S.sk=k;run()};
+$('tb').onclick=e=>{const b=e.target.closest('.more');if(b){const i=b.dataset.m;open.has(i)?open.delete(i):open.add(i);draw();document.querySelector(`.more[data-m="${CSS.escape(i)}"]`)?.focus()}};
+$('tb').onchange=e=>{const i=e.target.dataset.p;if(!i)return;if(e.target.checked){if(pick.length>=4){e.target.checked=false;$('msg').textContent='Four funds is the most you can compare. Untick one first.';return}pick.push(i)}else pick=pick.filter(x=>x!==i);$('msg').textContent='';compare()};
+$('dates').textContent=`ETF data ${day(D.as_of)}. Marquee data ${day(D.marquee_as_of)}`;$('l-stock').href=D.stocks;$('l-deep').href=D.deep+'/?view=etf';$('meth').innerHTML=D.method.map(m=>`<dt>${E(m[0])}</dt><dd>${E(m[1])}</dd>`).join('');
+if(matchMedia('(max-width:1000px)').matches)document.querySelectorAll('.side details').forEach((d,i)=>d.open=!i);
+fill();run(true);
+</script></body></html>
