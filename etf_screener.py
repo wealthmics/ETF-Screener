@@ -230,7 +230,7 @@ def covered(r):
     TradingView marks many exchange traded notes and leveraged products as UCITS compliant. They are
     debt, not funds, so its flag counts only for a fund registered where UCITS funds are."""
     text = f"{r['name']} {r['index'] or ''}"
-    if re.search(LEAVE_OUT_PLACES, re.sub(r'\bex[- ]?india\b', '', text, flags=re.I), re.I):
+    if LEAVE_OUT_PLACES and re.search(LEAVE_OUT_PLACES, re.sub(r'\bex[- ]?india\b', '', text, flags=re.I), re.I):
         return None
     if re.search(r'\bucits\b', r['name'], re.I):
         return 'UCITS'
