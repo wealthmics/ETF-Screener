@@ -808,14 +808,108 @@ def feed(u, meta):
     return {**meta, 'cols': [f[0] for f in FEED] + ['pil', 'cond', 'flags', 'det', 'hb'], 'parts': PARTS, 'rows': rows}
 
 
+# ------------------------------------------------------------------ the page's data ----
+# The page is the stock screener's page, so its data has the same shape: asset classes stand where
+# the stock screener has GICS sectors, and peer groups where it has industries.
+CLASSES = ['Equity', 'Fixed income', 'Multi-asset', 'Alternatives', 'Commodities', 'Crypto', 'Currency']
+# key, field, direction. A median bar is taken from the peer group and the asset class.
+RULES = [('cost_max', 'cost', 'max'), ('trk_min', 'trk', 'min'), ('r1_min', 'r1', 'min'), ('r3_min', 'r3', 'min'), ('r5_min', 'r5', 'min'),
+         ('vol_max', 'vol', 'max'), ('top_max', 'top', 'max'), ('nh_min', 'nh', 'min'), ('yld_min', 'yld', 'min'),
+         ('f3_min', 'f3', 'min'), ('f12_min', 'f12', 'min'), ('mcap_min', 'mcap', 'min'), ('trd_min', 'trd', 'min'),
+         ('age_min', 'age', 'min'), ('gap_max', 'gap', 'max')]
+FLOORS = {'trk_min': -0.25, 'mcap_min': 100e6, 'trd_min': 0.25e6, 'age_min': 3, 'gap_max': 1}     # the same for every fund
+START_ON = ['cost_max', 'r1_min', 'r3_min', 'r5_min'] + list(FLOORS)            # ticked when the page opens
+# rules that say nothing about these asset classes
+ONE_ASSET = ('no basket', 'the fund holds one asset or futures, not a basket of securities')
+NOT_USED = {c: {'top_max': ONE_ASSET, 'nh_min': ONE_ASSET, 'yld_min': ('no income', 'the asset pays no income')}
+            for c in ('Commodities', 'Crypto', 'Currency')}
+LEAN = 5                     # a peer group of n funds has weight n / (n + LEAN); the rest is its asset class
+PAGE_FIELDS = [('sym', 'ticker', None), ('name', 'name', None), ('gics', None, None), ('isin', 'isin', None),
+               ('ctry', 'type', None), ('dom', 'domicile', None), ('mq', None, None), ('inv', 'mq_held', 0),
+               ('wt', 'mq_top', 2), ('mk', 'mq_kind', None), ('mcap', 'aum', -4), ('trd', 'traded', -2),
+               ('cost', 'cost', 4), ('age', 'age', 1), ('nh', 'holdings', 0), ('top', 'top10', 1),
+               ('yld', 'yield', 2), ('vol', 'vol', 2), ('beta', 'beta', 2), ('gap', 'absgap', 2),
+               ('f3', 'flow3p', 1), ('f12', 'flow12p', 1), ('ytd', 'pytd', 1), ('r1', 'r1', 1), ('r3', 'r3', 1),
+               ('r5', 'r5', 1), ('trk', 'track', 2), ('px', 'price', 4), ('ccy', 'ccy', None), ('ind', None, None),
+               ('e50', None, 4), ('e200', 'ema200', 4), ('rsi', 'rsi', 1), ('m1', 'p1m', 1), ('m3', 'p3m', 1),
+               ('m6', 'p6m', 1), ('y1', 'p12', 1), ('h52', 'hi52', 4), ('rv', 'relvol', 2), ('alt', None, None),
+               ('altk', 'alt_kind', None), ('ix', 'index', None), ('iss', 'issuer', None)]
+
+
+def spread(s):
+    """21 points from the lowest to the highest value, 5% apart."""
+    s = s.dropna()
+    return [round(float(x), 4) for x in np.percentile(s, range(0, 101, 5))] if len(s) >= 5 else None
+
+
+def page_data(u, meta):
+    u = u.copy()
+    u['yld_'] = u['yield']
+    src = {'cost': 'cost', 'r1': 'r1', 'r3': 'r3', 'r5': 'r5', 'vol': 'vol', 'top': 'top10', 'nh': 'holdings',
+           'yld': 'yield', 'f3': 'flow3p', 'f12': 'flow12p', 'mcap': 'aum', 'trd': 'traded', 'age': 'age', 'gap': 'absgap'}
+    out = {'Leveraged and inverse': 'leveraged and inverse funds reset daily, so long term figures mislead',
+           'Single stock products': 'tied to one share, so there is no peer group to compare with',
+           'Not classified': 'TradingView gives no asset class'}
+    rated = u[u['score'].notna() & ~u['group'].isin(out)]
+    keys = [k for k, _, _ in RULES if k not in FLOORS]
+    field = {k: f for k, f, _ in RULES}
+    dist = {c: {k: spread(g[src[field[k]]]) for k in keys} for c, g in rated.groupby('class_')}
+    market = {k: spread(rated[src[field[k]]]) for k in keys}
+    groups = sorted(u['group'].unique())
+    ind = {}
+    for g, x in rated.groupby('group'):
+        w = len(x) / (len(x) + LEAN)
+        cls = dist[x['class_'].iloc[0]]
+        d = {}
+        for k in keys:
+            a, b = spread(x[src[field[k]]]), cls[k]
+            if a and b and k not in NOT_USED.get(x['class_'].iloc[0], {}):
+                d[k] = [round(w * p + (1 - w) * q, 4) for p, q in zip(a, b)]
+        ind[g] = {'n': len(x), 'w': round(w, 2), 'r': list(d) + list(FLOORS), 'p': dict.fromkeys(d, 50), 'd': d}
+    for g in groups:
+        ind.setdefault(g, {'x': 1})
+    med = lambda d, c=None: {**{k: (v[10] if v and k not in NOT_USED.get(c, {}) else None) for k, v in d.items()}, **FLOORS}
+    names = list(WEIGHTS)
+    labels = [lab for n in names for lab in PARTS[n]]
+    tick = u.set_index('isin')['ticker'].to_dict()
+    pos = {g: i for i, g in enumerate(groups)}
+    rows, deep = [], {}
+    for r in u.to_dict('records'):
+        special = {'gics': CLASSES.index(r['class_']) if r['class_'] in CLASSES else None, 'mq': int(r['mq_held'] > 0),
+                   'ind': pos[r['group']], 'alt': tick.get(r['alt']),
+                   # no trend reading for cash-like funds
+                   'e50': None if NO_TREND.search(r['group']) else cell(r['ema50'], 4)}
+        rows.append([special[f] if f in special else cell(r[c], dp) for f, c, dp in PAGE_FIELDS])
+        if not pd.isna(r['score']):
+            v = [(lab, s) for lab, s in zip(labels, r['detail']) if s is not None]
+            say = lambda z: [f'{a}, {b} of 100' for a, b in z]
+            deep[r['isin']] = {'s': int(r['score']), 'o': r['verdict'], 'c': int(r['coverage']),
+                               **{k: cell(r['s_' + n], 0) for k, n in zip('qfmvg', names)},
+                               'l': say(sorted((z for z in v if z[1] >= 65), key=lambda z: -z[1])[:3]),
+                               'd': say(sorted((z for z in v if z[1] <= 40), key=lambda z: z[1])[:3]), 'x': r['flags']}
+    long = lambda s: f"{int(s[8:])} {date.fromisoformat(s).strftime('%B %Y')}" if s else 'n/a'
+    base = med(market)
+    every = 'All asset classes'
+    return {'fields': [f[0] for f in PAGE_FIELDS], 'rows': rows, 'sectors': CLASSES, 'industries': groups,
+            'filters': [{'key': k, 'field': f, 'dir': d} for k, f, d in RULES], 'floors': FLOORS, 'startOn': START_ON,
+            'tuned': {**{c: med(dist[c], c) for c in CLASSES if c in dist}, every: base}, 'base': {every: base},
+            'defaults': base, 'dist': {**dist, every: market}, 'marketDist': market, 'indData': ind,
+            'notUsedWhy': NOT_USED, 'ruleSets': {c: [k for k, _, _ in RULES if k not in NOT_USED.get(c, {})] for c in [*CLASSES, every]},
+            'excluded': {k: v for k, v in out.items() if k in pos}, 'positiveOnly': [], 'required': ['cost_max', 'r1_min'],
+            'minCoverage': 0.6, 'deep': deep, 'allLabel': every, 'mode': 'tuned', 'perSector': True, 'blankFails': False,
+            'deepUrl': DEEP_APP_URL, 'stockUrl': STOCK_SCREENER_URL, 'method': METHOD,
+            'stamp': {'data': long(meta['as_of']), 'marquee': long(meta['marquee_as_of']), 'iso': meta['as_of'],
+                      'builtAt': datetime.strptime(meta['built'], '%Y-%m-%d %H:%M UTC').strftime('%d %b %Y, %H:%M UTC')}}
+
+
 def write_excel(u, meta):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
     os.makedirs(EXCEL_DIR, exist_ok=True)
     wb = Workbook(write_only=False)
-    head, fill = Font(name='Calibri', size=11, bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F3864')
-    text, url = Font(name='Calibri', size=11, color='000000'), Font(name='Calibri', size=11, bold=True, underline='single', color='1F3864')
+    head, fill = Font(name='Arial', size=11, bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F3864')
+    text, url = Font(name='Arial', size=11, color='000000'), Font(name='Arial', size=11, bold=True, underline='single', color='1F3864')
     line = Border(bottom=Side(style='thin', color='D8DEE9'))
     tint = {'Preferred': 'E2F0E6', 'Acceptable': 'FBF3DC', 'Weak': 'F8E3E1'}
     tint = {k: PatternFill('solid', fgColor=v) for k, v in tint.items()}
@@ -905,7 +999,7 @@ def write_excel(u, meta):
     ws3.column_dimensions['A'].width, ws3.column_dimensions['B'].width = 26, 115
     printing(ws3)
     for row in ws3.iter_rows():
-        row[0].font, row[1].font = Font(name='Calibri', size=11, bold=True), text
+        row[0].font, row[1].font = Font(name='Arial', size=11, bold=True), text
         row[0].alignment = Alignment(vertical='top')
         row[1].alignment = Alignment(wrap_text=True, vertical='top')
     wb.save(os.path.join(EXCEL_DIR, 'MICS_ETF_Screener.xlsx'))
@@ -952,7 +1046,7 @@ def main():
     text = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
     with open(os.path.join(HERE, 'template.html'), encoding='utf-8') as fh:
         page = fh.read()
-    js = 'window.ETF_DATA=' + text.replace('</', '<\\/') + ';'
+    js = 'window.ETF_DATA=' + json.dumps(page_data(u, meta), ensure_ascii=False, separators=(',', ':'), allow_nan=False).replace('</', '<\\/') + ';'
     write = lambda p, t: open(p, 'w', encoding='utf-8').write(t)
     write(os.path.join(OUTPUT_DIR, 'etfs.json'), text)
     write(os.path.join(OUTPUT_DIR, 'data.js'), js)

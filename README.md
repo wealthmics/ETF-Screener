@@ -38,3 +38,9 @@ under "How the ratings work".
 
 US listed ETFs and UCITS funds. Exchange traded notes and commodities (ETNs, ETCs) and funds that invest only in India
 are left out. To bring India back, empty `LEAVE_OUT_PLACES` at the top of `etf_screener.py`.
+
+## Same page as the stock screener
+
+`template.html` is the stock screener's page with ETF rules: asset classes stand where it has sectors and peer groups
+where it has industries. The side bar, sliders, table, Excel sheets and slides work the same way. The rules, floors and
+which ones start ticked are `RULES`, `FLOORS` and `START_ON` in `etf_screener.py`.
