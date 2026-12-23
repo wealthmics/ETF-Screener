@@ -209,6 +209,6 @@ $('hd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=TB[b
 $('tb').onclick=e=>{const b=e.target.closest('.more');if(b){const i=b.dataset.m;open.has(i)?open.delete(i):open.add(i);draw();document.querySelector(`.more[data-m="${CSS.escape(i)}"]`)?.focus()}};
 $('tb').onchange=e=>{const i=e.target.dataset.p;if(!i)return;if(e.target.checked){if(pick.length>=4){e.target.checked=false;$('msg').textContent='Four funds is the most you can compare. Untick one first.';return}pick.push(i)}else pick=pick.filter(x=>x!==i);$('msg').textContent='';compare()};
 $('dates').textContent=`ETF data ${day(D.as_of)}. Marquee data ${day(D.marquee_as_of)}`;$('l-stock').href=D.stocks;$('l-deep').href=D.deep+'/?view=etf';$('meth').innerHTML=D.method.map(m=>`<dt>${E(m[0])}</dt><dd>${E(m[1])}</dd>`).join('');
-if(matchMedia('(max-width:1000px)').matches)document.querySelectorAll('.side details').forEach((d,i)=>d.open=!i);
+if(matchMedia('(max-width:1000px)').matches)document.querySelectorAll('.side details').forEach(d=>d.open=false);
 fill();run(true);
 </script></body></html>
