@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ETF screener | MICS International</title>
+<meta name="description" content="US listed ETFs and UCITS funds, scored against funds that do the same job.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23172b4d'/%3E%3Cpath d='M8 23V15M16 23V9M24 23v-5' stroke='%23e3b341' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--navy:#1f3864;--deep:#172b4d;--gold:#bf8f00;--ink:#1a1a1a;--line:#d8dee9;--soft:#e9edf3;--canvas:#f4f6fa;--pale:#eef2f8;--good:#1d6b3a;--bad:#a32020}
+:root{--navy:#1f3864;--deep:#172b4d;--gold:#bf8f00;--ink:#000;--line:#d8dee9;--soft:#e9edf3;--canvas:#f4f6fa;--pale:#eef2f8;--good:#1d6b3a;--bad:#a32020}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--canvas)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -31,23 +33,32 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy);flex:0 0 au
 .sum .stats{display:flex;gap:22px;flex-wrap:wrap}.sum .stats b{display:block;font-size:16px;color:var(--navy)}.sum .stats span{font-size:12.5px}
 .btn{border:1px solid var(--navy);background:#fff;color:var(--navy);font-weight:600;border-radius:6px;padding:7px 12px;cursor:pointer}.btn:hover{background:var(--pale)}.btn.p{background:var(--navy);color:#fff}
 .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-.tw{overflow-x:auto}
+.tw{overflow:auto;max-height:calc(100vh - 24px)}
+thead{position:sticky;top:0;z-index:3}
+.bar2{display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bar2 .seg button{padding:7px 13px;white-space:nowrap}.bar2 .seg{flex:0 0 auto}
+.chips{display:flex;gap:7px;flex-wrap:wrap;width:100%}
+.chip{border:1px solid var(--line);background:var(--pale);border-radius:14px;padding:3px 11px;font-size:12.5px;cursor:pointer}.chip:hover{border-color:var(--navy)}.chip b{margin-left:6px}
+.sb{display:block;height:5px;width:86px;background:var(--soft);border-radius:3px;margin:4px 0 3px;overflow:hidden}.sb i{display:block;height:5px;background:var(--navy)}
+.vs{width:100%;font-size:12.5px}.vs td,.vs th{padding:4px 6px!important;background:none!important;position:static!important;min-width:0!important;color:var(--ink);font-weight:400;border-top:1px solid var(--line)}.vs th{font-weight:650;border:0;color:var(--navy)}
+.up{color:var(--good);font-weight:650}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{background:var(--navy);text-align:left;padding:0;vertical-align:bottom;white-space:nowrap}
-th button{all:unset;box-sizing:border-box;width:100%;padding:9px 9px;color:#fff;font-weight:650;cursor:pointer}th button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
-th.x{width:34px}td{padding:8px 9px;border-top:1px solid var(--soft);vertical-align:top}
+th button{all:unset;box-sizing:border-box;width:100%;padding:9px 7px;color:#fff;font-weight:650;cursor:pointer}th button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+th.x{width:34px}td{padding:8px 7px;border-top:1px solid var(--soft);vertical-align:top}
 tbody tr:hover>td{background:#f8fafc}
-td:nth-child(2),th:nth-child(2){position:sticky;left:0;z-index:1}td:nth-child(2){background:#fff;min-width:235px;max-width:290px}
+td:nth-child(2),th:nth-child(2){position:sticky;left:0;z-index:1}td:nth-child(2){background:#fff;min-width:215px;max-width:280px}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.neg{color:var(--bad)}
 td small{display:block;font-size:12px}
 .tk{font-weight:700;color:var(--navy);text-underline-offset:3px}
 .tag{display:inline-block;font-size:11px;font-weight:650;border:1px solid var(--navy);color:var(--navy);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
-.tag.UCITS{background:var(--navy);color:#fff}.tag.ETC{background:#fbf3dc;border-color:var(--gold);color:#5c4500}
+.tag.UCITS{background:var(--navy);color:#fff}
 .star{color:var(--gold);margin-left:5px}
 .v{font-weight:650;white-space:nowrap}.v.Preferred{color:var(--good)}.v.Weak{color:var(--bad)}
 .more{border:0;background:none;color:var(--navy);font-weight:600;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:12px}
 tr.d>td,tr.d:hover>td{background:var(--pale);position:static!important;max-width:none}
-.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;padding:6px 4px 10px;max-width:1150px;position:sticky;left:12px}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:18px;padding:6px 4px 10px;max-width:1150px;position:sticky;left:12px}
 .det h3{margin:0 0 8px;font-size:13.5px;color:var(--navy)}
 .bar{display:grid;grid-template-columns:minmax(120px,1fr) 90px 28px;gap:9px;align-items:center;margin:5px 0;font-size:12.5px}.bar i{display:block;height:8px;background:#fff;border-radius:4px;overflow:hidden}.bar i:before{content:"";display:block;height:8px;width:var(--w);background:var(--gold)}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -58,8 +69,9 @@ tr.d>td,tr.d:hover>td{background:var(--pale);position:static!important;max-width
 #cmp{padding:14px 18px;margin-bottom:12px;overflow-x:auto}#cmp h2{font-size:16px;margin:0 0 10px;color:var(--navy)}
 #cmp table{width:auto;min-width:520px}#cmp th{padding:8px 10px;color:#fff}#cmp td:nth-child(2),#cmp th:nth-child(2){position:static;min-width:130px}#cmp td.best{font-weight:700;color:var(--good)}
 .method{padding:6px 18px 14px;margin-top:14px}.method summary{font-weight:650;color:var(--navy);cursor:pointer;padding:8px 0}.method dt{font-weight:650;margin-top:10px}.method dd{margin:2px 0 0;max-width:900px}
-#msg{font-size:13px;color:var(--bad);width:100%}
-@media(max-width:1000px){.page{grid-template-columns:minmax(0,1fr);padding:12px}.top .in{padding:12px}.acts{margin-left:0}td:nth-child(2){min-width:170px;max-width:190px}}
+#msg:empty{display:none}#msg{font-size:13px;color:var(--bad);width:100%}
+@media(max-width:1000px){.tw{max-height:none}.bar2 .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr;width:100%}.bar2 .seg button{white-space:normal;border-top:1px solid var(--line)}.page{grid-template-columns:minmax(0,1fr);padding:12px}.top .in{padding:12px}.acts{margin-left:0}td:nth-child(2){min-width:170px;max-width:190px}}
+@media print{.side,.acts,.foot,.bar2,.more,.nav a{display:none!important}.page{display:block;padding:0}.tw{max-height:none;overflow:visible}body{background:#fff}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <header class="top"><div class="in"><div><small>MICS International</small><h1>ETF screener</h1></div>
 <nav class="nav"><small id="dates"></small><a id="l-stock">Stock screener</a><a id="l-deep">ETF deep analysis</a></nav></div></header>
@@ -85,17 +97,19 @@ tr.d>td,tr.d:hover>td{background:var(--pale);position:static!important;max-width
 </aside>
 <main>
 <section class="card sum" aria-live="polite"><div><b class="big" id="cnt"></b><p id="desc"></p></div><div class="stats" id="stats"></div>
-<div class="acts"><button class="btn p" id="xl">Excel</button><button class="btn" id="pp">PowerPoint</button><button class="btn" id="cs">CSV</button></div><div id="msg" role="alert"></div></section>
+<div class="acts"><button class="btn" id="lk">Copy link</button><button class="btn p" id="xl">Excel</button><button class="btn" id="pp">PowerPoint</button><button class="btn" id="cs">CSV</button></div><div id="msg" role="alert"></div></section>
 <section class="card" id="cmp" hidden></section>
-<section class="card"><div class="tw"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div><div class="none" id="none" hidden></div>
+<section class="card"><div class="bar2"><div class="seg" id="show" role="group" aria-label="Which funds to list"><button data-v="all">Every fund that passes</button><button data-v="best">Best in each peer group</button></div>
+<div class="seg" id="view" role="group" aria-label="Columns"><button data-v="main">Overview</button><button data-v="ret">Returns and risk</button><button data-v="fund">Cost and size</button><button data-v="time">Timing and marquee</button></div><div class="chips" id="chips"></div></div>
+<div class="tw" tabindex="0" aria-label="Results"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div><div class="none" id="none" hidden></div>
 <div class="foot"><span id="pg"></span><span><label for="per">Rows</label> <select id="per"><option>25</option><option>50</option><option>100</option></select> <button class="btn" id="prev">Previous</button> <button class="btn" id="next">Next</button></span></div></section>
 <details class="card method"><summary>How the ratings work, and their limits</summary><dl id="meth"></dl></details>
 </main></div>
-<script src="data.js?v=202612230546"></script>
+<script src="data.js?v=202612230600"></script>
 <script>
 'use strict';
 const D=window.ETF_DATA,$=i=>document.getElementById(i);
-if(!D){document.querySelector('main').innerHTML='<div class="card none">The fund data did not load. Refresh the page; if that does not help, the nightly build has not published data.js?v=202612230546 yet.</div>';throw new Error('no data')}
+if(!D){document.querySelector('main').innerHTML='<div class="card none">The fund data did not load. Refresh the page; if that does not help, the nightly build has not published data.js?v=202612230600 yet.</div>';throw new Error('no data')}
 const F=D.rows.map(r=>{const o={};D.cols.forEach((c,i)=>o[c]=r[i]);o.ag=o.gap==null?null:Math.abs(o.gap);return o}),BY=new Map(F.map(f=>[f.isin,f]));
 const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NA='n/a',P=(v,d=1)=>v==null?NA:v.toFixed(d)+'%',X=(v,d=2)=>v==null?NA:v.toFixed(d),M=v=>v==null?NA:v>=1e12?'$'+(v/1e12).toFixed(2)+'tn':v>=1e9?'$'+(v/1e9).toFixed(1)+'bn':v>=1e6?'$'+(v/1e6).toFixed(v<1e7?1:0)+'m':'$'+Math.round(v/1e3)+'k',day=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):NA;
@@ -105,11 +119,13 @@ const CR=[['cost','Cost a year',0,v=>P(v,2)],['r1','1 year return',1,P],['r3','3
 const FL=[['aum','Assets, at least ($m)',1e6,1],['trd','Traded a day, at least ($m)',1e6,1],['age','Age, at least (years)',1,1],['ag','Gap to NAV, at most (%)',1,0]];
 const ST=['Early','Established','No clear trend','Extended','Downtrend'],STT={Early:'Early, just turning up',Established:'Established uptrend'};
 const CO=['Trend turning up','Not yet stretched','RSI between 50 and 70','Gaining pace','Room below its 52 week high','Volume confirms'];
-const DEF=()=>({type:'',q:'',cls:'',grp:'',pay:'',hedge:'',mq:'',ver:'',fl:{aum:[1,100],trd:[1,.25],age:[1,3],ag:[1,1]},cr:['cost','r3'],str:0,mon:false,st:['Early','Established'],co:[0,1,2,3,4,5],sk:'sc',dir:-1,per:25});
-let S=DEF(),page=0,open=new Set(),pick=[],out=[];
-try{const s=JSON.parse(localStorage.getItem('mics-etf-1'));if(s&&typeof s==='object')S={...S,...s,fl:{...S.fl,...s.fl}}}catch(e){}
+const DEF=()=>({type:'',q:'',cls:'',grp:'',pay:'',hedge:'',mq:'',ver:'',fl:{aum:[1,100],trd:[1,.25],age:[1,3],ag:[1,1]},cr:['cost','r3'],str:0,mon:false,st:['Early','Established'],co:[0,1,2,3,4,5],sk:'sc',dir:-1,per:25,show:'all',view:'main'});
+let S=DEF(),page=0,open=new Set(),pick=[],out=[],passed=[];
+const take=s=>{if(s&&typeof s==='object'&&!Array.isArray(s)){const d=DEF();S={...d,...Object.fromEntries(Object.entries(s).filter(([k,v])=>k in d&&typeof v===typeof d[k]&&Array.isArray(v)===Array.isArray(d[k]))),fl:{...d.fl,...s.fl}}}};
+try{take(JSON.parse(localStorage.getItem('mics-etf-1')))}catch(e){}
+try{if(location.hash.startsWith('#s=')){take(JSON.parse(decodeURIComponent(location.hash.slice(3))));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
 const keep=()=>{try{localStorage.setItem('mics-etf-1',JSON.stringify(S))}catch(e){}};
-const inType=f=>!S.type||(S.type==='US'?f.type==='US':f.type==='UCITS'||f.type==='ETC');
+const inType=f=>!S.type||f.type===(S.type==='US'?'US':'UCITS');
 const stage=f=>{if(!f.base)return null;for(const i of S.co)if(f.cond[i]!=='1')return f.base;return S.co.length?'Early':f.base};
 // ---------------------------------------------------------------- bars: the group's own distribution, within the chosen fund type
 let bars={},barKey='';
@@ -129,36 +145,55 @@ const words=()=>S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
 const hits=(f,w)=>{const t=(f.t+' '+f.n+' '+f.isin+' '+(f.ix||'')+' '+(f.iss||'')).toLowerCase();return w.every(x=>t.includes(x))};
 // ---------------------------------------------------------------- table
 const pc=(v,d=1)=>`<span class="${v<0?'neg':''}">${P(v,d)}</span>`,deep=f=>D.deep+'/?view=etf&isin='+encodeURIComponent(f.isin);
-const TB=[['Fund','t',f=>`<a class="tk" href="${E(deep(f))}" target="_blank" rel="noopener">${E(f.t)}</a><span class="tag ${E(f.type)}">${E(f.type)}</span>${f.mh?`<span class="star" title="${E(f.mk)}, ${f.mh} holders">&#9733;</span>`:''}<small>${E(f.n)}</small><button class="more" data-m="${E(f.isin)}" aria-expanded="${open.has(f.isin)}">${open.has(f.isin)?'Hide detail':'Show detail'}</button>`],
-['Verdict','sc',f=>`<span class="v ${E(f.v.split(' ')[0])}">${E(f.v)}</span><small>${f.sc==null?'':f.sc+' of 100'}${f.flags.length?(f.sc==null?'':', ')+f.flags.length+(f.flags.length>1?' flags':' flag'):''}</small>`],
-['Peer group','g',f=>`${E(f.g)}<small>${ranks[f.isin]?`Rank ${ranks[f.isin][0]} of ${ranks[f.isin][1]}`:''}</small>`],
-['Cost','cost',f=>P(f.cost,2),1],['Assets','aum',f=>M(f.aum),1],['Traded a day','trd',f=>M(f.trd),1],
-['1 year','r1',f=>pc(f.r1)+(f.r1p&&f.r1!=null?'<small>price only</small>':''),1],['3 yr a year','r3',f=>pc(f.r3),1],['5 yr a year','r5',f=>pc(f.r5),1],
-['3 month flows','f3',f=>pc(f.f3),1],['Yield','yld',f=>P(f.yld,2),1],['Volatility','vol',f=>P(f.vol,2),1],['Top 10','top',f=>P(f.top),1],
-['Momentum','mom',f=>{const s=stage(f);return s?E(s)+`<small>${f.mom} of 100</small>`:NA}],
-['Marquee held','mh',f=>f.mh?`${f.mh} ${f.mh>1?'investors':'investor'}<small>${E(f.mk)}, top ${P(f.mt)}</small>`:f.mx?`Not in US filings<small>Same index as ${E(BY.get(f.mx).t)}, held by ${BY.get(f.mx).mh}</small>`:'None'],
-['UCITS alternative','altk',f=>{const a=BY.get(f.alt);return a?`<a class="tk" href="${E(deep(a))}" target="_blank" rel="noopener">${E(a.t)}</a><small>${E(f.altk)}, ${P(a.cost,2)}</small>`:f.type==='US'?'None found':''}]];
+const COL={
+fund:['Fund','t',f=>`<a class="tk" href="${E(deep(f))}" target="_blank" rel="noopener">${E(f.t)}</a><span class="tag ${E(f.type)}">${E(f.type)}</span>${f.mh?`<span class="star" title="${E(f.mk)}, ${f.mh} holders">&#9733;<span class="sr">held by superinvestors</span></span>`:''}<small>${E(f.n)}</small><button class="more" data-m="${E(f.isin)}" aria-expanded="${open.has(f.isin)}">${open.has(f.isin)?'Hide detail':'Show detail'}</button>`],
+ver:['Score','sc',f=>`<span class="v ${E(f.v.split(' ')[0])}">${E(f.v)}</span>${f.sc==null?'':`<span class="sb" aria-hidden="true"><i style="width:${f.sc}%"></i></span>`}<small>${f.sc==null?'':f.sc+' of 100'}${f.flags.length?(f.sc==null?'':', ')+f.flags.length+(f.flags.length>1?' flags':' flag'):''}</small>`],
+grp:['Peer group','g',f=>`<div style="min-width:125px">${E(f.g)}<small>${ranks[f.isin]?`Rank ${ranks[f.isin][0]} of ${ranks[f.isin][1]}`:''}</small></div>`],
+cost:['Cost','cost',f=>P(f.cost,2),1],aum:['Assets','aum',f=>M(f.aum),1],trd:['Traded a day','trd',f=>M(f.trd),1],age:['Age, years','age',f=>X(f.age,1),1],
+nh:['Holdings','nh',f=>f.nh==null?NA:f.nh.toLocaleString('en-GB'),1],top:['Top 10','top',f=>P(f.top),1],gap:['Gap to NAV','ag',f=>pc(f.gap,2),1],
+ytd:['This year','ytd',f=>pc(f.ytd),1],r1:['1 year','r1',f=>pc(f.r1)+(f.r1p&&f.r1!=null?'<small>price only</small>':''),1],r3:['3 yr a year','r3',f=>pc(f.r3),1],r5:['5 yr a year','r5',f=>pc(f.r5),1],
+yld:['Yield','yld',f=>P(f.yld,2),1],vol:['Volatility','vol',f=>P(f.vol,2),1],beta:['Beta','beta',f=>X(f.beta),1],trk:['Against same index','trk',f=>f.trk==null?NA:`<span class="${f.trk<0?'neg':''}">${f.trk>0?'+':''}${f.trk.toFixed(2)} pts</span>`,1],
+f3:['3 month flows','f3',f=>pc(f.f3),1],p1:['1 month','p1',f=>pc(f.p1),1],p3:['3 months','p3',f=>pc(f.p3),1],p6:['6 months','p6',f=>pc(f.p6),1],rsi:['RSI','rsi',f=>X(f.rsi,0),1],
+mom:['Momentum','mom',f=>{const s=stage(f);return s?E(s)+`<small>${f.mom} of 100</small>`:NA}],
+mq:['Marquee held','mh',f=>f.mh?`${f.mh} ${f.mh>1?'investors':'investor'}<small>${E(f.mk)}, top ${P(f.mt)}</small>`:f.mx?`Not in US filings<small>Same index as ${E(BY.get(f.mx).t)}, held by ${BY.get(f.mx).mh}</small>`:'None'],
+alt:['UCITS alternative','altk',f=>{const a=BY.get(f.alt);return a?`<a class="tk" href="${E(deep(a))}" target="_blank" rel="noopener">${E(a.t)}</a><small>${E(f.altk)}, ${P(a.cost,2)}</small>`:f.type==='US'?'None found':'Is UCITS'}]};
+const VIEW={main:['cost','aum','r1','r3','mom','alt'],ret:['ytd','r1','r3','r5','vol','beta','yld','trk'],fund:['cost','aum','trd','age','nh','top','gap','f3'],time:['mom','p1','p3','p6','rsi','mq']};
+let TB=[];
+function heads(){TB=['fund','ver','grp',...VIEW[S.view]].map(k=>COL[k]);
 $('hd').innerHTML='<th class="x"><span style="padding:9px;color:#fff;font-size:12px" title="Tick up to four funds to compare them">Pick</span></th>'+TB.map((c,i)=>`<th scope="col"><button type="button" data-i="${i}">${c[0]}</button></th>`).join('');
+}
+const gmC={};function gm(f,k){const id=f.type+'|'+f.g+'|'+k;return id in gmC?gmC[id]:gmC[id]=med(F.filter(x=>x.type===f.type&&x.g===f.g&&x.cls!=='Leveraged and inverse'),k)}
+const VS=[['Cost a year','cost',0,v=>P(v,2)],['1 year return','r1',1,P],['3 years, a year','r3',1,P],['5 years, a year','r5',1,P],['Volatility, 1 month','vol',0,v=>P(v,2)],['Top 10 weight','top',0,P],['Assets','aum',1,M]];
+const versus=f=>`<table class="vs"><thead><tr><th>Figure</th><th class="n">Fund</th><th class="n">Peer median</th></tr></thead><tbody>${VS.map(([l,k,hi,s])=>{const v=f[k],m=gm(f,k),c=v==null||m==null||v===m?'':(v>m)===!!hi?'up':'neg';return `<tr><td>${l}</td><td class="n"><span class="${c}">${s(v)}</span></td><td class="n">${s(m)}</td></tr>`}).join('')}</tbody></table>`;
 function detail(f){const say=(n,i)=>{let o=0;for(let j=0;j<i;j++)o+=D.parts[PIL[j]].length;return D.parts[n].map((l,j)=>[l,f.det[o+j]]).filter(x=>x[1]!=null)};
  const bar=(l,v)=>`<div class="bar"><span>${E(l)}</span><i style="--w:${v??0}%"></i><span>${v??NA}</span></div>`;
  const all=PIL.flatMap((n,i)=>say(n,i)),up=all.filter(x=>x[1]>=70).sort((a,b)=>b[1]-a[1]).slice(0,3),dn=all.filter(x=>x[1]<=35).sort((a,b)=>a[1]-b[1]).slice(0,3),li=a=>a.length?a.map(x=>`<li>${E(x[0])}, ${x[1]} of 100</li>`).join(''):'<li>Nothing stands out</li>';
  return `<div class="det"><div><h3>Score by pillar</h3>${PIL.map((n,i)=>bar(n+' ('+D.weights[n]+'%)',f.pil[i])).join('')}<p class="hint">Leaving timing out, the fund itself scores ${f.fs??NA}.</p></div>
- <div><h3>Lifting the score</h3><ul>${li(up)}</ul><h3 style="margin-top:12px">Holding it back</h3><ul>${li(dn)}</ul></div>
- <div><h3>Red flags</h3><ul>${f.flags.length?f.flags.map(x=>`<li>${E(x)}</li>`).join(''):'<li>None</li>'}</ul><h3 style="margin-top:12px">Early signal conditions</h3><ul>${CO.map((c,i)=>`<li>${c}: ${f.cond[i]==='1'?'yes':f.cond[i]==='0'?'no':'no data'}</li>`).join('')}</ul></div>
- <div><h3>About the fund</h3><ul><li>${E(f.iss||'Issuer not given')}, registered in ${E(f.dom||NA)}</li><li>Index: ${E(f.ix||NA)}</li><li>${E(f.ex)} in ${E(f.ccy)}, ${f.lines} ${f.lines>1?'listings':'listing'}</li><li>Dividends: ${f.pay==='Reinvests'?'reinvested':f.pay==='Distributes'?'paid out':NA}. ${E(f.hedge||'')}</li><li>${f.age==null?'Age not given':f.age+' years old'}, ${f.nh==null?'holdings not given':f.nh.toLocaleString('en-GB')+' holdings'}</li><li>ISIN ${E(f.isin)}</li></ul></div></div>`}
-function draw(){const pages=Math.max(1,Math.ceil(out.length/S.per));page=Math.min(page,pages-1);const r=out.slice(page*S.per,(page+1)*S.per);
+ <div><h3>Against its peer group</h3>${versus(f)}<p class="hint">${f.type==='US'?'US listed':'UCITS'} funds in ${E(f.g)}. Green is better than the median, red is worse.</p></div>
+ <div><h3>Lifting the score</h3><ul>${li(up)}</ul><h3 style="margin-top:12px">Holding it back</h3><ul>${li(dn)}</ul><h3 style="margin-top:12px">Red flags</h3><ul>${f.flags.length?f.flags.map(x=>`<li>${E(x)}</li>`).join(''):'<li>None</li>'}</ul></div>
+ <div><h3>About the fund</h3><ul><li>${E(f.iss||'Issuer not given')}, registered in ${E(f.dom||NA)}</li><li>Index: ${E(f.ix||NA)}</li><li>${E(f.ex)} in ${E(f.ccy)}, ${f.lines} ${f.lines>1?'listings':'listing'}</li><li>Dividends: ${f.pay==='Reinvests'?'reinvested':f.pay==='Distributes'?'paid out':NA}. ${E(f.hedge||'')}</li><li>${f.age==null?'Age not given':f.age+' years old'}, ${f.nh==null?'holdings not given':f.nh.toLocaleString('en-GB')+' holdings'}</li><li>ISIN ${E(f.isin)}</li></ul>${f.base?`<h3 style="margin-top:12px">Early signal, ${[...f.cond].filter(x=>x==='1').length} of 6 conditions met</h3><ul>${CO.map((c,i)=>`<li>${c}: ${f.cond[i]==='1'?'yes':f.cond[i]==='0'?'no':'no data'}</li>`).join('')}</ul>`:''}</div></div>`}
+function draw(){heads();const pages=Math.max(1,Math.ceil(out.length/S.per));page=Math.min(page,pages-1);const r=out.slice(page*S.per,(page+1)*S.per);
  $('tb').innerHTML=r.map(f=>`<tr><td><input type="checkbox" data-p="${E(f.isin)}" ${pick.includes(f.isin)?'checked':''} aria-label="Compare ${E(f.t)}"></td>${TB.map(c=>`<td class="${c[3]?'n':''}">${c[2](f)}</td>`).join('')}</tr>${open.has(f.isin)?`<tr class="d"><td colspan="${TB.length+1}">${detail(f)}</td></tr>`:''}`).join('');
  $('pg').textContent=out.length?`${page*S.per+1} to ${Math.min(out.length,(page+1)*S.per)} of ${out.length.toLocaleString('en-GB')}`:'';$('prev').disabled=!page;$('next').disabled=page>=pages-1;
  document.querySelectorAll('#hd th[scope]').forEach((t,i)=>t.setAttribute('aria-sort',TB[i][1]===S.sk?(S.dir>0?'ascending':'descending'):'none'))}
 const med=(a,k)=>{const v=a.map(f=>f[k]).filter(x=>x!=null).sort((x,y)=>x-y);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:null};
-function describe(){const t={US:'US listed ETFs',EU:'UCITS and ETCs','':'US and European funds'}[S.type];return `${S.grp||S.cls||t}${S.grp||S.cls?', '+t:''}. ${S.cr.length} peer bar${S.cr.length===1?'':'s'} at the ${50+S.str}th percentile${S.mon?', momentum filter on':''}.`}
+function describe(){const t={US:'US listed ETFs',EU:'UCITS funds','':'US ETFs and UCITS'}[S.type];return `${S.grp||S.cls||t}${S.grp||S.cls?', '+t:''}. ${S.cr.length} peer bar${S.cr.length===1?'':'s'} at the ${50+S.str}th percentile${S.mon?', momentum filter on':''}.`}
+const bestOf=a=>{const m={};for(const f of a){const b=m[f.g];if(f.sc!=null&&(!b||f.sc>b.sc||(f.sc===b.sc&&(f.aum||0)>(b.aum||0))))m[f.g]=f}return Object.values(m)};
 function run(first){rank();const w=words(),pre=F.filter(f=>base(f)&&(!w.length||hits(f,w)));const n={};pre.forEach(f=>{const s=stage(f);n[s]=(n[s]||0)+1});ST.forEach((s,i)=>$('sn'+i).textContent=(n[s]||0).toLocaleString('en-GB'));
- out=S.mon?pre.filter(f=>S.st.includes(stage(f))):pre;const k=S.sk,d=S.dir;
+ passed=S.mon?pre.filter(f=>S.st.includes(stage(f))):pre;out=S.show==='best'?bestOf(passed):[...passed];const k=S.sk,d=S.dir;
  out.sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return y==null?0:1;if(y==null)return -1;const c=typeof x==='string'?x.localeCompare(y):x-y;return c?c*d:(b.aum||0)-(a.aum||0)});
- $('cnt').textContent=out.length.toLocaleString('en-GB')+(out.length===1?' fund passes':' funds pass');$('desc').textContent=describe();
- const c=q=>out.filter(q).length;$('stats').innerHTML=[['US listed',c(f=>f.type==='US')],['UCITS',c(f=>f.type==='UCITS')],['Preferred',c(f=>f.v==='Preferred')],['Marquee held',c(f=>f.mh>0)],['Median cost',P(med(out,'cost'),2)]].map(x=>`<div><b>${typeof x[1]==='number'?x[1].toLocaleString('en-GB'):x[1]}</b><span>${x[0]}</span></div>`).join('');
+ $('cnt').textContent=passed.length.toLocaleString('en-GB')+(passed.length===1?' fund passes':' funds pass');$('desc').textContent=describe();
+ const c=q=>passed.filter(q).length;$('stats').innerHTML=[['US listed',c(f=>f.type==='US')],['UCITS',c(f=>f.type==='UCITS')],['Preferred',c(f=>f.v==='Preferred')],['Marquee held',c(f=>f.mh>0)],['Median cost',P(med(passed,'cost'),2)]].map(x=>`<div><b>${typeof x[1]==='number'?x[1].toLocaleString('en-GB'):x[1]}</b><span>${x[0]}</span></div>`).join('');
  const none=!out.length;$('none').hidden=!none;if(none){const all=w.length?F.filter(f=>hits(f,w)).slice(0,1)[0]:null;$('none').textContent=all?`${all.t} (${all.n}) is in the data but fails a filter. Set Verdict to "Include unrated funds", untick the floors or bars, or choose Both.`:'No funds pass these rules. Loosen the strictness, untick a bar or pick a wider peer group.'}
- if(!first)page=0;bvals();draw();keep()}
+ if(!first)page=0;bvals();chips();draw();keep()}
+function chips(){const D0=DEF(),c=[],add=(t,f)=>c.push([t,f]);
+ if(S.q.trim())add('Search: '+S.q.trim(),()=>S.q='');if(S.type)add(S.type==='US'?'US ETFs only':'UCITS only',()=>S.type='');if(S.cls)add(S.cls,()=>S.cls='');if(S.grp)add(S.grp,()=>S.grp='');
+ [['pay'],['hedge'],['mq'],['ver']].forEach(([k])=>{if(S[k])add($(k).selectedOptions[0]?.text||S[k],()=>S[k]='')});
+ FL.forEach(x=>{const[on,v]=S.fl[x[0]],d=D0.fl[x[0]];if(on)add(`${x[1].replace(/ \(.*/,'')} ${x[0]==='aum'||x[0]==='trd'?'$'+v+'m':x[0]==='ag'?v+'%':v+' years'}`,()=>S.fl[x[0]]=[0,v])});
+ S.cr.forEach(k=>add('Peer bar: '+CR.find(x=>x[0]===k)[1],()=>S.cr=S.cr.filter(x=>x!==k)));if(S.mon)add('Momentum: '+(S.st.join(', ')||'none'),()=>S.mon=false);
+ $('chips').innerHTML=c.map((x,i)=>`<button class="chip" data-i="${i}" title="Remove this filter">${E(x[0])}<b aria-hidden="true">&times;</b><span class="sr">, remove</span></button>`).join('');
+ $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){c[b.dataset.i][1]();fill();run()}};
+ document.querySelectorAll('#show button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.show));document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view))}
 function bvals(){CR.forEach(c=>{const e=$('bv-'+c[0]);let t='';if(S.grp){const b=getBar(S.grp,c[0]);t=b==null?'not used':(c[2]?'at least ':'at most ')+c[3](b)}e.textContent=t});$('strv').textContent=S.str?`${Math.abs(S.str)} points ${S.str>0?'stricter':'looser'}`:'as set, 50th percentile'}
 // ---------------------------------------------------------------- compare
 const CMP=[['Verdict',f=>f.sc==null?f.v:f.v+', '+f.sc],['Fund score, no timing',f=>f.fs??NA,'fs',1],['Peer group',f=>f.g],['Index',f=>f.ix||NA],['Cost a year',f=>P(f.cost,2),'cost',0],['Assets',f=>M(f.aum),'aum',1],['Traded a day',f=>M(f.trd),'trd',1],['Age, years',f=>f.age??NA,'age',1],['1 year return',f=>P(f.r1),'r1',1],['3 years, a year',f=>P(f.r3),'r3',1],['5 years, a year',f=>P(f.r5),'r5',1],['Volatility, 1 month',f=>P(f.vol,2),'vol',0],['Top 10 weight',f=>P(f.top),'top',0],['3 month flows',f=>P(f.f3),'f3',1],['Yield',f=>P(f.yld,2)],['Dividends',f=>f.pay==='Reinvests'?'Reinvested':f.pay==='Distributes'?'Paid out':NA],['Momentum',f=>stage(f)||NA],['Marquee held',f=>f.mh?f.mh+', '+f.mk:f.mx?'Same index as '+BY.get(f.mx).t:'None'],['Registered in',f=>f.dom||NA]];
@@ -166,32 +201,61 @@ function compare(){const f=pick.map(i=>BY.get(i));$('cmp').hidden=!f.length;if(!
 // ---------------------------------------------------------------- exports
 const LIB={ExcelJS:['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'],PptxGenJS:['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/PptxGenJS/3.12.0/pptxgen.bundle.js']};
 async function lib(n){for(const u of LIB[n]){if(window[n])return;await new Promise(r=>{const s=document.createElement('script');s.src=u;s.onload=s.onerror=r;document.head.append(s)})}if(!window[n])throw new Error('The export library did not load. It needs internet access to cdn.jsdelivr.net. CSV works without it.')}
-const XC=[['Ticker','t',10],['Fund','n',46],['Type','type',8],['ISIN','isin',15],['Peer group','g',30],['Verdict','v',13],['Score','sc',8],['Fund score, no timing','fs',11],['Rank in group',f=>ranks[f.isin]?.[0],9],['Cost % a year','cost',9,'0.00'],['Assets, USD m',f=>f.aum==null?null:f.aum/1e6,13,'#,##0'],['Traded a day, USD m',f=>f.trd==null?null:f.trd/1e6,13,'#,##0.0'],['Age, years','age',8],['1 year %','r1',9,'0.0'],['3 years % a year','r3',9,'0.0'],['5 years % a year','r5',9,'0.0'],['3 month flows %','f3',9,'0.0'],['1 year flows %','f12',9,'0.0'],['Yield %','yld',8,'0.00'],['Volatility %','vol',9,'0.00'],['Beta','beta',7,'0.00'],['Top 10 %','top',8,'0.0'],['Holdings','nh',9,'#,##0'],['Gap to NAV %','gap',9,'0.00'],['Momentum',f=>stage(f),15],['Momentum score','mom',10],['Marquee holders',f=>f.mh||null,10],['Marquee reading','mk',19],['Same index as marquee ETF',f=>BY.get(f.mx)?.t,12],['UCITS alternative',f=>BY.get(f.alt)?.t,12],['Match','altk',17],['Red flags',f=>f.flags.join('; '),60]];
+const XC=[['Ticker','t',10],['Fund','n',46],['Type','type',8],['ISIN','isin',15],['Peer group','g',30],['Verdict','v',13],['Score','sc',8],['Fund score, no timing','fs',11],['Rank in group',f=>ranks[f.isin]?.[0],9],['Cost % a year','cost',9,'0.00'],['Assets, USD m',f=>f.aum==null?null:f.aum/1e6,13,'#,##0'],['Traded a day, USD m',f=>f.trd==null?null:f.trd/1e6,13,'#,##0.0'],['Age, years','age',8],['1 year %','r1',9,'0.0'],['3 years % a year','r3',9,'0.0'],['5 years % a year','r5',9,'0.0'],['3 month flows %','f3',9,'0.0'],['1 year flows %','f12',9,'0.0'],['Yield %','yld',8,'0.00'],['Volatility %','vol',9,'0.00'],['Beta','beta',7,'0.00'],['Top 10 %','top',8,'0.0'],['Holdings','nh',9,'#,##0'],['Gap to NAV %','gap',9,'0.00'],['Momentum',f=>stage(f),15],['Momentum score','mom',10],['Marquee holders',f=>f.mh||null,10],['Marquee reading','mk',19],['Same index as marquee ETF',f=>BY.get(f.mx)?.t,12],['UCITS alternative',f=>BY.get(f.alt)?.t,12],['Its ISIN',f=>f.alt,15],['Match','altk',17],['Red flags',f=>f.flags.join('; '),60]];
 const xv=(c,f)=>(typeof c[1]==='function'?c[1](f):f[c[1]])??null,stem=()=>`MICS_ETF_screen_${({US:'US',EU:'UCITS','':'US-and-UCITS'})[S.type]}${S.grp?'_'+S.grp.replace(/[^A-Za-z0-9]+/g,'-'):''}_${D.as_of}`;
 function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
-const rules=()=>[['Funds passing',out.length],['Fund type',{US:'US ETFs',EU:'UCITS and ETCs','':'Both'}[S.type]],['Asset class',S.cls||'All'],['Peer group',S.grp||'All'],...FL.filter(x=>S.fl[x[0]][0]).map(x=>[x[1],S.fl[x[0]][1]]),['Peer bars',S.cr.map(k=>CR.find(c=>c[0]===k)[1]).join(', ')||'None'],['Bars set at',`${50+S.str}th percentile of each peer group`],['Momentum',S.mon?S.st.join(', '):'Not filtered'],['ETF data',day(D.as_of)],['Marquee data',day(D.marquee_as_of)]];
-function groups(){const m={};out.forEach(f=>(m[f.g]??=[]).push(f));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)}
-async function excel(){await lib('ExcelJS');const wb=new ExcelJS.Workbook(),hd=(w,n)=>{const r=w.getRow(n);r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3864'}};c.alignment={wrapText:true,vertical:'middle'}})};
- const a=wb.addWorksheet('Summary');a.columns=[{width:38},{width:32},{width:12},{width:14},{width:16},{width:16}];rules().forEach(r=>a.addRow(r).getCell(1).font={bold:true});a.addRow([]);a.addRow(['Peer group','Top scored fund','Funds','Median cost %','Median 1 year %','Median 3 yr a year %']);hd(a,a.rowCount);
- groups().forEach(([g,x])=>{const b=x.reduce((p,q)=>(q.sc??-1)>(p.sc??-1)?q:p),r=a.addRow([g,b.t+', '+b.n,x.length,med(x,'cost'),med(x,'r1'),med(x,'r3')]);r.getCell(4).numFmt='0.00';r.getCell(5).numFmt=r.getCell(6).numFmt='0.0'});
- const w=wb.addWorksheet('Results',{views:[{state:'frozen',xSplit:2,ySplit:1}]});w.columns=XC.map(c=>({header:c[0],width:c[2],style:c[3]?{numFmt:c[3]}:{}}));out.forEach(f=>w.addRow(XC.map(c=>xv(c,f))));hd(w,1);w.autoFilter={from:{row:1,column:1},to:{row:1,column:XC.length}};
- const m=wb.addWorksheet('Method');m.columns=[{width:24},{width:115}];D.method.forEach(r=>{const x=m.addRow(r);x.getCell(1).font={bold:true};x.getCell(2).alignment={wrapText:true}});
+const rules=()=>[['Funds passing',out.length],['Fund type',{US:'US ETFs',EU:'UCITS','':'US ETFs and UCITS'}[S.type]],['Asset class',S.cls||'All'],['Peer group',S.grp||'All'],...FL.filter(x=>S.fl[x[0]][0]).map(x=>[x[1],S.fl[x[0]][1]]),['Peer bars',S.cr.map(k=>CR.find(c=>c[0]===k)[1]).join(', ')||'None'],['Bars set at',`${50+S.str}th percentile of each peer group`],['Momentum',S.mon?S.st.join(', '):'Not filtered'],['ETF data',day(D.as_of)],['Marquee data',day(D.marquee_as_of)]];
+const ranked=a=>[...a].sort((x,y)=>(y.sc??-1)-(x.sc??-1)||(y.aum||0)-(x.aum||0));
+function groups(){const m={};passed.forEach(f=>(m[f.g]??=[]).push(f));return Object.entries(m).map(([g,x])=>[g,ranked(x)]).sort((a,b)=>b[1].length-a[1].length)}
+async function excel(){await lib('ExcelJS');const wb=new ExcelJS.Workbook();wb.creator='MICS International';wb.created=new Date();
+ const F0={name:'Calibri',size:11,color:{argb:'FF000000'}},NV={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3864'}},LN={bottom:{style:'thin',color:{argb:'FFD8DEE9'}}};
+ const VC={Preferred:'FFE2F0E6',Acceptable:'FFFBF3DC',Weak:'FFF8E3E1'};
+ const page=(w,land)=>{w.pageSetup={orientation:land?'landscape':'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.6,header:.2,footer:.3}};w.headerFooter.oddFooter=`&LMICS International, ETF data ${D.as_of}&RPage &P of &N`};
+ const title=(w,t,s)=>{w.addRow([t]).getCell(1).font={name:'Georgia',size:18,color:{argb:'FF1F3864'}};w.getRow(1).height=30;w.addRow([s]).getCell(1).font=F0;w.addRow([])};
+ const hd=(w,n)=>{const r=w.getRow(n);r.height=32;r.eachCell(c=>{c.font={name:'Calibri',size:11,bold:true,color:{argb:'FFFFFFFF'}};c.fill=NV;c.alignment={wrapText:true,vertical:'middle'}})};
+ const link=(c,f)=>{c.value={text:f.t,hyperlink:deep(f)};c.font={...F0,underline:true,bold:true,color:{argb:'FF1F3864'}}};
+ const dress=(r,vc,v)=>{r.eachCell({includeEmpty:true},c=>{if(!c.font||!c.font.underline)c.font=F0;c.border=LN;c.alignment={vertical:'top'}});if(vc&&VC[v])r.getCell(vc).fill={type:'pattern',pattern:'solid',fgColor:{argb:VC[v]}}};
+ const a=wb.addWorksheet('Summary',{views:[{showGridLines:false}]});a.columns=[{width:36},{width:12},{width:56},{width:12},{width:10},{width:10},{width:12},{width:12},{width:14}];
+ title(a,'MICS ETF screen',`${passed.length.toLocaleString('en-GB')} funds passed. ${describe()}`);
+ rules().slice(1).forEach(r=>{const x=a.addRow([r[0],r[1]]);x.getCell(1).font={...F0,bold:true};x.getCell(2).font=F0;x.getCell(2).alignment={horizontal:'left'}});a.addRow([]);
+ a.addRow(['Peer group','Top fund','Name','Type','Score','Passed','Median cost %','Median 1 year %','Median 3 yr a year %']);hd(a,a.rowCount);
+ groups().forEach(([g,x])=>{const b=x[0],r=a.addRow([g,b.t,b.n,b.type,b.sc,x.length,med(x,'cost'),med(x,'r1'),med(x,'r3')]);link(r.getCell(2),b);dress(r);r.getCell(7).numFmt='0.00';r.getCell(8).numFmt=r.getCell(9).numFmt='0.0'});page(a,true);
+ const list=(name,fs)=>{const w=wb.addWorksheet(name,{views:[{state:'frozen',xSplit:2,ySplit:1,showGridLines:false}]});w.columns=XC.map(c=>({header:c[0],width:c[2],style:c[3]?{numFmt:c[3]}:{}}));fs.forEach(f=>{const r=w.addRow(XC.map(c=>xv(c,f)));link(r.getCell(1),f);dress(r,6,f.v)});hd(w,1);w.autoFilter={from:{row:1,column:1},to:{row:1,column:XC.length}};page(w,true);w.pageSetup.printTitlesRow='1:1'};
+ list('Results',out);if(S.show!=='best')list('Best in each group',ranked(bestOf(passed)));if(pick.length>1)list('Your picks',pick.map(i=>BY.get(i)));
+ const m=wb.addWorksheet('Method',{views:[{showGridLines:false}]});m.columns=[{width:24},{width:115}];title(m,'How the ratings work','For internal research. Not investment advice.');D.method.forEach(r=>{const x=m.addRow(r);x.getCell(1).font={...F0,bold:true};x.getCell(1).alignment={vertical:'top'};x.getCell(2).font=F0;x.getCell(2).alignment={wrapText:true,vertical:'top'};x.height=15.5*Math.ceil(r[1].length/118)+4});page(m,true);
  save(new Blob([await wb.xlsx.writeBuffer()]),stem()+'.xlsx')}
-async function ppt(){await lib('PptxGenJS');const p=new PptxGenJS();p.layout='LAYOUT_WIDE';const N='1F3864',K='1A1A1A',foot=s=>s.addText(`MICS International  |  ETF data ${day(D.as_of)}`,{x:.6,y:7,w:9,h:.3,fontSize:9,color:K}),head=t=>{const s=p.addSlide();s.addText(t,{x:.6,y:.35,w:12.1,h:.7,fontSize:24,color:N,fontFace:'Georgia',valign:'bottom'});s.addShape('line',{x:.6,y:1.15,w:12.1,h:0,line:{color:'BF8F00',width:1.5}});foot(s);return s},
- H=a=>a.map(t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:N}}})),tab=(s,h,r,w)=>s.addTable([H(h),...r.map(x=>x.map(t=>String(t??NA)))],{x:.6,y:1.4,w:12.1,colW:w,fontSize:11,color:K,border:{type:'solid',pt:.5,color:'D8DEE9'},rowH:.36,valign:'middle'});
- const c=p.addSlide();c.background={color:'172B4D'};c.addText('ETF screen',{x:.8,y:2.5,w:11,h:.9,fontSize:38,color:'FFFFFF',fontFace:'Georgia'});c.addText(`${out.length.toLocaleString('en-GB')} funds passed. ${describe()}`,{x:.8,y:3.5,w:11,h:.8,fontSize:16,color:'FFFFFF'});c.addText(`MICS International, ${day(D.as_of)}`,{x:.8,y:6.5,w:11,h:.4,fontSize:12,color:'FFFFFF'});
- const line=f=>[f.t,f.n.length>44?f.n.slice(0,42)+'...':f.n,f.type,f.sc,P(f.cost,2),M(f.aum),P(f.r1),P(f.r3),stage(f)],hh=['Ticker','Fund','Type','Score','Cost','Assets','1 year','3 yr a year','Momentum'],ww=[1.1,4.2,.9,.8,.9,1.1,.95,1.05,1.1];
- tab(head('Highest scored funds'),hh,[...out].sort((a,b)=>(b.sc??-1)-(a.sc??-1)).slice(0,13).map(line),ww);
- tab(head('How the funds were selected'),['Setting','Value'],rules(),[4,8.1]);
- groups().slice(0,8).forEach(([g,x])=>tab(head(`${g}: ${x.length} passed`),hh,[...x].sort((a,b)=>(b.sc??-1)-(a.sc??-1)).slice(0,12).map(line),ww));
- const s=head('Reading these results');s.addText(D.method.filter(m=>['What the score is','Returns','Tax','Limits'].includes(m[0])).map(m=>({text:m[0]+'. '+m[1],options:{breakLine:true,paraSpaceAfter:9}})).concat([{text:'A screen is a starting point for research. It is not a recommendation.'}]),{x:.6,y:1.4,w:12.1,h:4.8,fontSize:14,color:K,valign:'top'});
+async function ppt(){await lib('PptxGenJS');const p=new PptxGenJS();p.layout='LAYOUT_WIDE';p.author=p.company='MICS International';p.title='ETF screen';
+ const N='1F3864',K='000000',G='BF8F00',B='Calibri',num=v=>v.toLocaleString('en-GB');let pn=1;
+ const cut=(s,n)=>{if(s.length<=n)return s;const c=s.slice(0,n-1),i=c.lastIndexOf(' ');return c.slice(0,i>n*.6?i:n-1).replace(/[ ,&-]+$/,'')+'\u2026'};
+ const head=(t,sub)=>{const s=p.addSlide();pn++;s.addText(t,{x:.6,y:.3,w:12.1,h:.62,fontSize:24,color:N,fontFace:'Georgia',valign:'bottom',margin:0,fit:'shrink'});s.addShape('line',{x:.6,y:1.02,w:12.1,h:0,line:{color:G,width:1.5}});if(sub)s.addText(sub,{x:.6,y:1.1,w:12.1,h:.36,fontSize:14,color:K,fontFace:B,margin:0,valign:'middle'});
+  s.addText(`MICS International  |  ETF data ${day(D.as_of)}. Returns in US dollars.`,{x:.6,y:7,w:9,h:.3,fontSize:10,color:K,fontFace:B,margin:0});s.addText(String(pn),{x:11.7,y:7,w:1,h:.3,fontSize:10,color:K,fontFace:B,align:'right',margin:0});return s};
+ // columns: [title, width, right aligned]
+ const tab=(s,cols,rows,o={})=>{const cell=(v,c,x={})=>({text:String(v?.t??v??NA),options:{align:c[2]?'right':'left',...(v?.u?{hyperlink:{url:v.u},color:N,bold:true}:{}),...x}});
+  s.addTable([cols.map(c=>cell(c[0],c,{bold:true,color:'FFFFFF',fill:{color:N}})),...rows.map(r=>r.map((v,i)=>cell(v,cols[i])))],{x:o.x??.6,y:o.y??1.6,colW:cols.map(c=>c[1]),fontSize:o.fs??12,fontFace:B,color:K,border:{type:'solid',pt:.5,color:'D8DEE9'},rowH:o.rh??.37,valign:'middle',margin:[.02,.08,.02,.08]})};
+ const tk=f=>({t:f.t,u:deep(f)}),CS=[['Ticker',1.15],['Fund',4.45],['Type',.8],['Score',.75,1],['Cost',.8,1],['Assets',1,1],['1 year',.85,1],['3 yr a year',1.05,1],['Momentum',.7+.0]];CS[8][1]=12.1-CS.slice(0,8).reduce((a,c)=>a+c[1],0);
+ const line=f=>[tk(f),cut(f.n,52),f.type,f.sc,P(f.cost,2),M(f.aum),P(f.r1),P(f.r3),stage(f)];
+ const best=ranked(passed),gs=groups();
+ const c=p.addSlide();c.background={color:'172B4D'};c.addShape('rect',{x:.8,y:2.35,w:1.1,h:.06,fill:{color:G}});c.addText(S.grp||S.cls||'ETF screen',{x:.8,y:2.5,w:11.5,h:1,fontSize:40,color:'FFFFFF',fontFace:'Georgia',margin:0});c.addText(`${num(passed.length)} funds passed. ${describe()}`,{x:.8,y:3.55,w:11,h:.8,fontSize:18,color:'FFFFFF',fontFace:B,margin:0,valign:'top'});c.addText(`MICS International, ${day(D.as_of)}`,{x:.8,y:6.5,w:11,h:.4,fontSize:14,color:'FFFFFF',fontFace:B,margin:0});
+ {const cost=med(passed,'cost'),s=head(`${num(passed.length)} ${passed.length===1?'fund passes':'funds pass'}, at a median cost of ${P(cost,2)} a year`);
+  [[num(passed.filter(f=>f.type==='US').length),'US listed ETFs'],[num(passed.filter(f=>f.type==='UCITS').length),'UCITS funds'],[num(passed.filter(f=>f.v==='Preferred').length),'rated Preferred'],[num(passed.filter(f=>f.mh).length),'held by superinvestors']].forEach((x,i)=>{s.addText(x[0],{x:.6+i*3.05,y:1.3,w:2.9,h:.6,fontSize:30,color:N,fontFace:'Georgia',margin:0});s.addText(x[1],{x:.6+i*3.05,y:1.9,w:2.9,h:.35,fontSize:14,color:K,fontFace:B,margin:0})});
+  const one=S.cls||S.grp,m={};passed.forEach(f=>{const k=one?f.g:f.cls;m[k]=(m[k]||0)+1});const e=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,9).reverse();
+  if(e.length>1){s.addText(one?'Funds passing, by peer group':'Funds passing, by asset class',{x:.6,y:2.55,w:6,h:.35,fontSize:14,bold:true,color:K,fontFace:B,margin:0});s.addChart('bar',[{name:'Funds',labels:e.map(x=>x[0]),values:e.map(x=>x[1])}],{x:.5,y:2.9,w:6.3,h:3.9,barDir:'bar',chartColors:[N],barGapWidthPct:45,showValue:true,dataLabelFontSize:12,dataLabelColor:K,dataLabelFormatCode:'#,##0',catAxisLabelFontSize:12,catAxisLabelColor:K,valAxisHidden:true,valGridLine:{style:'none'},catGridLine:{style:'none'},showLegend:false,catAxisLabelFontFace:B,dataLabelFontFace:B})}
+  s.addText('How they were selected',{x:7.2,y:2.55,w:5.5,h:.35,fontSize:14,bold:true,color:K,fontFace:B,margin:0});tab(s,[['Setting',2.4],['Value',3.1]],rules().slice(1).map(x=>[x[0],cut(String(x[1]),70)]),{x:7.2,y:2.95,fs:11,rh:.3})}
+ if(best.length)tab(head(best.length>1?`${best[0].t} scores highest, at ${best[0].sc??NA} of 100`:`${best[0].t} is the one fund that passes`,'Highest scored funds. A score ranks a fund against its own peer group, not against the others on this page.'),CS,best.slice(0,13).map(line));
+ if(gs.length>1){const g2=[['Peer group',3.3],['Ticker',1.15],['Fund',4.35],['Type',.8],['Score',.75,1],['Cost',.8,1],['Passed',.95,1]];tab(head('The best scored fund in each of the largest peer groups',`${gs.length} peer groups have at least one fund that passes. The rest are in the Excel file.`),g2,gs.slice(0,13).map(([g,x])=>[g,tk(x[0]),cut(x[0].n,50),x[0].type,x[0].sc,P(x[0].cost,2),num(x.length)]))}
+ if(pick.length>1){const f=pick.map(i=>BY.get(i)),w=9.1/f.length;tab(head('Your picks, side by side'),[['Figure',3],...f.map(x=>[`${x.t} (${x.type})`,w])],[['Fund',x=>cut(x.n,46)],...CMP.filter(x=>!['Index','Volatility, 1 month'].includes(x[0]))].slice(0,17).map(([l,fn])=>[l,...f.map(x=>cut(String(fn(x)),44))]),{y:1.2,fs:11,rh:.31})}
+ gs.slice(0,8).forEach(([g,x])=>{const r=x.slice(0,10),s=head(`${g}: ${x[0].t} scores highest, at ${x[0].sc??NA} of 100`,`${num(x.length)} passed. Median cost ${P(med(x,'cost'),2)} a year, median three year return ${P(med(x,'r3'))} a year.`),h=r.filter(f=>f.r3!=null).reverse(),wide=h.length<2;
+  tab(s,wide?CS:[['Ticker',1.15],['Fund',3.75],['Type',.75],['Score',.65,1],['Cost',.7,1],['Assets',.9,1]],r.map(f=>wide?line(f):[tk(f),cut(f.n,42),f.type,f.sc,P(f.cost,2),M(f.aum)]),{rh:.42});
+  if(!wide){s.addText('Three year return, % a year',{x:8.8,y:1.6,w:3.9,h:.35,fontSize:12,bold:true,color:K,fontFace:B,margin:0});s.addChart('bar',[{name:'3 years, % a year',labels:h.map(f=>f.t),values:h.map(f=>f.r3)}],{x:8.65,y:1.95,w:4.1,h:.5+h.length*.42,barDir:'bar',chartColors:[N],barGapWidthPct:45,showValue:true,dataLabelFontSize:11,dataLabelColor:K,dataLabelFormatCode:'0.0',catAxisLabelFontSize:11,catAxisLabelColor:K,catAxisLabelPos:'low',valAxisHidden:true,valGridLine:{style:'none'},catGridLine:{style:'none'},showLegend:false,catAxisLabelFontFace:B,dataLabelFontFace:B})}});
+ const mq=passed.filter(f=>f.mh&&f.mk==='Specific exposure').sort((a,b)=>b.mt-a.mt);if(mq.length)tab(head(`Superinvestors hold ${num(mq.length)} of these funds as a specific exposure`,'Dataroma holders of the ETF itself. Broad index funds, cash parking and a manager\u2019s own funds are left out.'),[['Ticker',1.15],['Fund',4.85],['Peer group',2.9],['Holders',.9,1],['Largest position',1.4,1],['Score',.9,1]],mq.slice(0,12).map(f=>[tk(f),cut(f.n,54),f.g,f.mh,P(f.mt),f.sc]));
+ head('Reading these results').addText(D.method.filter(m=>['What the score is','What is covered','Returns','Tax','Limits'].includes(m[0])).flatMap(m=>[{text:m[0]+'. ',options:{bold:true}},{text:m[1],options:{breakLine:true}}]).concat([{text:'A screen is a starting point for research. It is not a recommendation.',options:{bold:true}}]),{x:.6,y:1.25,w:12.1,h:5.4,fontSize:14,color:K,fontFace:B,valign:'top',margin:0,paraSpaceAfter:10});
  await p.writeFile({fileName:stem()+'.pptx'})}
 function csv(){const q=v=>{v=v??'';if(typeof v==='number')return Math.round(v*1e4)/1e4;v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};save(new Blob(['\ufeff'+[XC.map(c=>q(c[0])).join(','),...out.map(f=>XC.map(c=>q(xv(c,f))).join(','))].join('\r\n')],{type:'text/csv'}),stem()+'.csv')}
 [['xl',excel],['pp',ppt],['cs',csv]].forEach(([i,fn])=>$(i).onclick=async()=>{const b=$(i),t=b.textContent;$('msg').textContent='';if(!out.length){$('msg').textContent='There is nothing to export. Loosen the rules first.';return}b.disabled=true;b.textContent='Preparing';try{await fn()}catch(e){$('msg').textContent=e.message}b.disabled=false;b.textContent=t});
 // ---------------------------------------------------------------- controls
 const count=(k,q)=>{const m={};F.forEach(f=>{if(q(f))m[f[k]]=(m[f[k]]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))};
 function lists(){const o=(all,a)=>`<option value="">${all}</option>`+a.map(([v,n])=>`<option value="${E(v)}">${E(v)} (${n})</option>`).join('');const c=count('cls',inType);if(S.cls&&!c.some(x=>x[0]===S.cls))S.cls='';$('cls').innerHTML=o('All',c);const g=count('g',f=>inType(f)&&(!S.cls||f.cls===S.cls));if(S.grp&&!g.some(x=>x[0]===S.grp))S.grp='';$('grp').innerHTML=o('All',g);$('cls').value=S.cls;$('grp').value=S.grp;
- $('typehint').textContent={US:'Funds listed on US exchanges.',EU:'UCITS funds, plus ETCs for metals and crypto, which cannot be UCITS.','':'Everything, ranked together. Verdicts still compare like with like.'}[S.type];document.querySelectorAll('#type button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.type))}
+ $('typehint').textContent={US:'Funds listed on US exchanges.',EU:'UCITS funds registered in Europe.','':'Both, ranked together. US funds are scored against US funds, UCITS against UCITS.'}[S.type];document.querySelectorAll('#type button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.type))}
 $('floors').innerHTML=FL.map(x=>`<div class="row"><input type="checkbox" id="f-${x[0]}"><label for="f-${x[0]}">${x[1]}</label><input class="num" type="number" min="0" step="any" id="n-${x[0]}" aria-label="${x[1]}"></div>`).join('');
 $('crit').innerHTML=CR.map(c=>`<div class="row"><input type="checkbox" id="c-${c[0]}"><label for="c-${c[0]}">${c[1]}</label><span class="val" id="bv-${c[0]}"></span></div>`).join('');
 $('stages').innerHTML=ST.map((s,i)=>`<div class="row"><input type="checkbox" id="s-${i}"><label for="s-${i}">${STT[s]||s}</label><span class="val" id="sn${i}"></span></div>`).join('');
@@ -204,8 +268,10 @@ let tm;$('q').oninput=e=>{S.q=e.target.value;clearTimeout(tm);tm=setTimeout(run,
 FL.forEach(x=>{$('f-'+x[0]).onchange=e=>{S.fl[x[0]][0]=e.target.checked?1:0;run()};$('n-'+x[0]).onchange=e=>{const v=parseFloat(e.target.value);if(v>=0){S.fl[x[0]]=[1,v];$('f-'+x[0]).checked=true;run()}else e.target.value=S.fl[x[0]][1]}});
 CR.forEach(c=>$('c-'+c[0]).onchange=e=>{S.cr=tog(S.cr,c[0],e.target.checked);run()});$('str').oninput=e=>{S.str=+e.target.value;run()};
 $('mon').onchange=e=>{S.mon=e.target.checked;run()};ST.forEach((s,i)=>$('s-'+i).onchange=e=>{S.st=tog(S.st,s,e.target.checked);if(e.target.checked){S.mon=true;$('mon').checked=true}run()});CO.forEach((s,i)=>$('k-'+i).onchange=e=>{S.co=tog(S.co,i,e.target.checked).sort();run()});
-$('reset').onclick=()=>{S=DEF();pick=[];open.clear();fill();compare();run()};$('per').onchange=e=>{S.per=+e.target.value;page=0;draw();keep()};$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};
-$('hd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=TB[b.dataset.i][1];S.dir=k===S.sk?-S.dir:['t','g','cost','vol','top','altk'].includes(k)?1:-1;S.sk=k;run()};
+$('reset').onclick=()=>{S=DEF();pick=[];open.clear();fill();compare();run()};document.querySelectorAll('#show button').forEach(b=>b.onclick=()=>{S.show=b.dataset.v;run()});document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;chips();draw();keep()});
+$('lk').onclick=async()=>{const u=location.href.split('#')[0]+'#s='+encodeURIComponent(JSON.stringify(S)),b=$('lk');try{await navigator.clipboard.writeText(u);b.textContent='Copied';setTimeout(()=>b.textContent='Copy link',1600)}catch(e){prompt('Copy this link',u)}};
+$('per').onchange=e=>{S.per=+e.target.value;page=0;draw();keep()};$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};
+$('hd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=TB[b.dataset.i][1];S.dir=k===S.sk?-S.dir:['t','g','cost','ag','vol','top','altk'].includes(k)?1:-1;S.sk=k;run()};
 $('tb').onclick=e=>{const b=e.target.closest('.more');if(b){const i=b.dataset.m;open.has(i)?open.delete(i):open.add(i);draw();document.querySelector(`.more[data-m="${CSS.escape(i)}"]`)?.focus()}};
 $('tb').onchange=e=>{const i=e.target.dataset.p;if(!i)return;if(e.target.checked){if(pick.length>=4){e.target.checked=false;$('msg').textContent='Four funds is the most you can compare. Untick one first.';return}pick.push(i)}else pick=pick.filter(x=>x!==i);$('msg').textContent='';compare()};
 $('dates').textContent=`ETF data ${day(D.as_of)}. Marquee data ${day(D.marquee_as_of)}`;$('l-stock').href=D.stocks;$('l-deep').href=D.deep+'/?view=etf';$('meth').innerHTML=D.method.map(m=>`<dt>${E(m[0])}</dt><dd>${E(m[1])}</dd>`).join('');

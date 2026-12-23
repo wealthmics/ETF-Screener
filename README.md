@@ -1,6 +1,6 @@
 # MICS ETF Screener
 
-Screens US ETFs, UCITS funds and ETCs against their own peer groups. Built on the same ideas as the
+Screens US ETFs, UCITS funds against their own peer groups. Built on the same ideas as the
 MICS stock screener and linked to the deep analysis app.
 
 - Screener: https://wealthmics.github.io/ETF-Screener/
@@ -33,3 +33,8 @@ Superinvestor holdings come from the Stock-Screener repo each night.
 
 Weights, cut-offs and the output folder are settings at the top of `etf_screener.py`. The method is on the page itself,
 under "How the ratings work".
+
+## What is covered
+
+US listed ETFs and UCITS funds. Exchange traded notes and commodities (ETNs, ETCs) and funds that invest only in India
+are left out. To bring India back, empty `LEAVE_OUT_PLACES` at the top of `etf_screener.py`.

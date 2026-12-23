@@ -47,6 +47,7 @@ MIN_GROUP = 8                # smaller peer groups are merged into a broader one
 US_EXCHANGES = {'NYSE Arca', 'NASDAQ', 'CBOE', 'NYSE'}
 YAHOO_SUFFIX = {**dict.fromkeys(US_EXCHANGES, ''), 'LSE': '.L', 'LSIN': '.L', 'XETR': '.DE'}
 MAIN_EXCHANGES = {'LSE', 'LSIN', 'EURONEXT', 'XETR', 'SIX'} | US_EXCHANGES
+LEAVE_OUT_PLACES = r'\bindia\b|nifty|sensex|\binde\b'      # funds that invest only here are not covered
 # funds a superinvestor runs itself, so holding them says nothing
 OWN_FUNDS = {'DUSA', 'DINT', 'DFNL', 'DWLD', 'FPAG', 'FPAS', 'MAVF', 'JGRW', 'TCHP', 'MINN'}
 
@@ -219,8 +220,54 @@ def pick_listings(e):
     return u.reset_index(drop=True)
 
 
+# ------------------------------------------------------------------ what is covered ---
+NOTE = re.compile(r'\bET[CNP]s?\b|\bipath\b|\bexchange traded notes?\b', re.I)
+UCITS_HOMES = {'IE', 'LU', 'FR', 'DE', 'NL', 'ES', 'SE', 'DK', 'FI', 'BG', 'GR', 'AT', 'IT', 'PT', 'BE', 'NO', 'LI'}
+
+
+def covered(r):
+    """'US', 'UCITS' or None. The screener covers US listed ETFs and UCITS funds only.
+    TradingView marks many exchange traded notes and leveraged products as UCITS compliant. They are
+    debt, not funds, so its flag counts only for a fund registered where UCITS funds are."""
+    text = f"{r['name']} {r['index'] or ''}"
+    if re.search(LEAVE_OUT_PLACES, re.sub(r'\bex[- ]?india\b', '', text, flags=re.I), re.I):
+        return None
+    if re.search(r'\bucits\b', r['name'], re.I):
+        return 'UCITS'
+    if NOTE.search(r['name']):
+        return None
+    if r['on_us']:
+        return 'US'
+    fund = r['asset'] not in ('Commodities', 'Currency') and not (r['isin'][:2] == 'IE' and is_levered(r))
+    return 'UCITS' if r['ucits'] == 'Compliant' and r['isin'][:2] in UCITS_HOMES and fund else None
+
+
+BRANDS = {'ssga': 'SPDR', 'bnp': 'BNP Paribas Easy', 'goldman': 'Goldman Sachs', 'first': 'First Trust',
+          'global': 'Global X', 'legal': 'L&G', 'the': '', 'multi': '', 'investment': ''}
+
+
+def tidy_name(name):
+    """Drops the legal umbrella ('UBS ETF SICAV - ') and spells share class words one way."""
+    t, brand = re.sub(r'\s+', ' ', name), None
+    for _ in range(2):
+        m = re.match(r'(.{3,60}?\b(?:plc|public limited company|sicav|icav|fcp|solutions|luxembourg|lu|ii|iv|v|vii|tr\.?)\b[^-]{0,12}?) ?- ?(.{10,})$', t, re.I)
+        if not m or re.search(r'\betf\b.*\d', m.group(1), re.I):
+            break
+        first = m.group(1).split()[0]
+        brand = BRANDS.get(first.lower(), first) if brand is None else brand
+        t = m.group(2)
+    t = re.sub(r'^(?:UBS ETF|iShares|Amundi) ?- (?=\w)', '', t)
+    if brand and brand.split()[0].lower() not in t.lower():
+        t = f'{brand} {t}'
+    t = re.sub(r'\b(?:Accum\.?Ptg\.?(?: Shs)?|Accum(?:ulating)?(?: Shs| Ptg)*|Capitalisation)(?=[ -]|USD|EUR|GBP|CHF|Hedged|Unhedged|$)', 'Acc ', t)
+    t = re.sub(r'\b(?:Distribution|Distributing)\b', 'Dist', t)
+    t = re.sub(r'\bUCITS ETF UCITS ETF\b', 'UCITS ETF', re.sub(r'- ?UCITS ETF ?-?', 'UCITS ETF', t))
+    t = re.sub(r'\s+', ' ', re.sub(r'\b(Acc|Dist)(?: (?:Acc|CAP|Dist))+\b', r'\1', t)).strip(' -')
+    return t if len(t) >= 8 else name
+
+
 # ------------------------------------------------------------------ peer groups -------
-PLACES = [('India', r'\bindia\b|nifty|sensex'), ('Japan', r'\bjapan\b|topix|nikkei|\bjpx'),
+PLACES = [('Japan', r'\bjapan\b|topix|nikkei|\bjpx'),
           ('China and Hong Kong', r'\bchina\b|hang seng|\bcsi ?\d|hong kong|star 50|chinext'),
           ('South Korea', r'\bkorea\b|kospi'), ('Taiwan', r'\btaiwan\b'), ('Brazil', r'\bbrazil\b|ibovespa'),
           ('Canada', r'\bcanad'), ('Mexico', r'\bmexico\b'),
@@ -240,21 +287,32 @@ REGION = {'North America': 'US', 'Global': 'Global', 'Europe': 'Europe',
           'Frontier markets': 'Emerging markets'}
 NICHES = [('Semiconductors', r'semiconductor'), ('Software', r'software'), ('Cybersecurity', r'cyber'),
           ('Robotics and AI', r'robotics'), ('Biotechnology', r'biotech'), ('Banks', r'\bbanks?\b'),
-          ('Gold miners', r'gold miner'), ('Aerospace and defence', r'aerospace'), ('Energy pipelines', r'mlp'),
+          ('Gold miners', r'gold miner'), ('Aerospace and defence', r'aerospace|defen[cs]e'), ('Energy pipelines', r'mlp'),
           ('Infrastructure', r'infrastructure'), ('Nuclear and uranium', r'nuclear|uranium'),
-          ('Clean energy', r'renewable|clean energy|environment'), ('Blockchain', r'blockchain|crypto'),
-          ('Space', r'^space$')]
+          ('Clean energy', r'renewable|clean energy|environment|hydrogen|solar|\bwind\b'),
+          ('Blockchain', r'blockchain|crypto'), ('Space', r'^space$'),
+          ('Water', r'\bwater\b'), ('Agriculture and timber', r'agricult|agribus|timber|forest|\bfood\b'),
+          ('Electric vehicles and batteries', r'mobility|batter|electric vehicle|lithium|autonomous'),
+          ('Video games and esports', r'video game|e-?sports|gaming'),
+          ('Internet and digital economy', r'internet|digital|social media|e-?commerce|cloud|fintech'),
+          ('Natural resources', r'natural resources')]
+OPTION_INCOME = re.compile(r'premium income|covered call|buy-?write|option income|options income|equity income boost', re.I)
+US_NAME = re.compile(r'\bUSA?\b|\bU\.S\.|S&P (?:500|400|600)|Russell \d|Nasdaq|Dow Jones Ind')
+SINGLE = {p[0] for p in PLACES} - {'Eurozone', 'Gulf markets'}
 CRYPTO = re.compile(r'bitcoin|ethereum|crypto|solana|ripple|\bxrp\b|cardano|polkadot|avax|stellar|doge|'
                     r'\bsui\b|hype|link,|litecoin|tron', re.I)
 LEVERED_NAME = re.compile(r'\b(?:[2-5]x|ultrapro|ultrashort|inverse|leveraged|leverage shares)\b|-\d+x\b', re.I)
 
 
 def place_of(r):
-    text = re.sub(r'\bex[- ]?(\w+)', '', f"{r['name']} {r['index'] or ''}", flags=re.I)
+    text = re.sub(r'\bex[- ]?(\w+)|china a[- ]?(?:shares )?incl\w*', '', f"{r['name']} {r['index'] or ''}", flags=re.I)
     for name, pat in PLACES:
         if re.search(pat, text, re.I):
             return name
-    return REGION.get(r['region'], 'Global')
+    place = REGION.get(r['region'], 'Global')
+    if place == 'Global' and US_NAME.search(text) and not re.search(r'\bworld\b|global|acwi|international', text, re.I):
+        return 'US'
+    return place
 
 
 def is_levered(r):
@@ -273,16 +331,26 @@ def classify(r):
     if a == 'Equity':
         if nic == 'Single Stock':
             return 'Equity', ['Single stock products']
-        if strat in ('Buy-write', 'Options collar'):
+        if strat in ('Buy-write', 'Options collar') or OPTION_INCOME.search(r['name']):
             return 'Equity', ['Equity option income']
         place = place_of(r)
-        if cat == 'High dividend yield' or strat == 'Dividends':
+        if cat == 'High dividend yield' or strat == 'Dividends' or re.search(r'(?<!no )\bdividend', f"{r['name']} {r['index'] or ''}", re.I):
             near = place if place in ('US', 'Europe') else 'Global'
             return 'Equity', [f'{near} dividend', 'Global dividend']
-        if cat == 'Sector':
+        # a broad market index with an ESG or climate screen is still a broad market fund
+        screened = cat == 'Sector' and nic == 'Low carbon' and not re.search(
+            r'clean|renewable|solar|wind|hydrogen|energy|tech', r['name'], re.I)
+        if cat == 'Sector' and not screened:
+            broad = nic in ('Broad thematic', 'Broad technology', 'Low carbon', 'Consumer', '')
             for name, pat in NICHES:
-                if re.search(pat, nic, re.I):
+                if re.search(pat, r['name'] if broad else nic, re.I):
                     return 'Equity', [name, 'Other themes']
+            if nic == 'Telecoms':
+                return 'Equity', ['Communication services sector']
+            if nic == 'Broad technology':
+                return 'Equity', ['Information technology sector']
+            if re.search(r'genom', nic, re.I):
+                return 'Equity', ['Biotechnology']
             if foc in ('Theme', ''):
                 return 'Equity', ['Other themes']
             return 'Equity', [f'{foc} sector']
@@ -295,10 +363,15 @@ def classify(r):
             return 'Equity', ([f'US {size} {style}'] if style else []) + [f'US {size}', 'US total market']
         if size in ('small cap', 'mid cap', 'mid and small cap'):
             return 'Equity', [f'{place} small and mid cap', f'{place} equity', 'Global equity']
+        if place in SINGLE:
+            return 'Equity', [f'{place} equity', 'Other single countries equity', 'Global equity']
         return 'Equity', [f'{place} equity', 'Global equity']
     if a == 'Fixed income':
         place = {'US': 'US', 'Europe': 'Euro', 'Emerging markets': 'Emerging market'}.get(
             REGION.get(r['region'], 'Global'), 'Global')
+        text = f"{r['name']} {r['index'] or ''}"
+        if place == 'Global' and re.search(r'\b(euro|eur) (short|ultra|aggregate|corp|gov|treasury|high|overnight|liquid|invest)', text, re.I):
+            place = 'Euro'
         if place != 'US' and re.search(r'\bgilts?\b|sterling|\bsonia\b|\buk\b', f"{r['name']} {r['index'] or ''}", re.I):
             return 'Fixed income', ['Sterling bonds and cash']
         if strat == 'Bullet maturity':
@@ -314,6 +387,12 @@ def classify(r):
         if place == 'Emerging market':
             return 'Fixed income', ['Emerging market bonds']
         short = nic == 'Ultra-short term'
+        if place == 'Global' and not re.search(r'0-1|t-?bill|short|cash|ultra|overnight|floating', text, re.I):
+            short = False
+        if re.search(r'fed funds|\bsofr\b', text, re.I):
+            return 'Fixed income', ['US cash and T-bills']
+        if re.search(r'overnight|money market|\bsaron\b|\bestr\b|€str', text, re.I):
+            return 'Fixed income', [f'{place} cash and T-bills', 'Global cash and T-bills']
         if cat.startswith('Government'):
             if short:
                 return 'Fixed income', [f'{place} cash and T-bills', 'Global cash and T-bills']
@@ -327,6 +406,10 @@ def classify(r):
             return 'Fixed income', [f'{place} ultra short and floating rate', 'Global ultra short and floating rate']
         if cat.startswith('Corporate'):
             return 'Fixed income', [f'{place} corporate bonds', 'Global corporate bonds']
+        if nic == 'Short-term':
+            return 'Fixed income', [f'{place} short term bonds, mixed', 'Global short term bonds, mixed']
+        if foc == 'Broad credit':
+            return 'Fixed income', [f'{place} multi-sector bonds', 'Global multi-sector bonds']
         return 'Fixed income', [f'{place} aggregate bonds', 'Global aggregate bonds']
     if a == 'Commodities':
         if foc in ('Gold', 'Silver', 'Crude oil', 'Natural gas', 'Copper', 'Platinum', 'Palladium'):
@@ -360,14 +443,6 @@ def assign_groups(u):
                  for c, l, n in zip(chains, level, size)]
     u['group'] = [c[l] for c, l in zip(chains, level)]
     return u
-
-
-def fund_type(r):
-    if r['ucits'] == 'Compliant':
-        return 'UCITS'
-    if r['on_us']:
-        return 'US'
-    return 'ETC' if r['class_'] in ('Commodities', 'Crypto', 'Currency', 'Leveraged and inverse') else 'Other'
 
 
 CCY = r'(?:usd|eur|gbp|chf|jpy|cad|aud|sek|dkk|nok|pln|cny|cnh|hkd|inr|sgd)'
@@ -562,8 +637,8 @@ def score(u):
 
 
 def alternatives(u):
-    """For each US fund the best UCITS fund (or ETC, for metals and crypto) that can stand in."""
-    eu = u[u['type'].isin(['UCITS', 'ETC']) & u['score'].notna() & (u['hedged'] != 'Hedged')
+    """For each US fund the best UCITS fund that can stand in."""
+    eu = u[(u['type'] == 'UCITS') & u['score'].notna() & (u['hedged'] != 'Hedged')
            & (u['aum'] >= 50e6)].sort_values(['score', 'aum'], ascending=False)
     by_index = eu[eu['ikey'].notna()].drop_duplicates('ikey').set_index('ikey')['isin'].to_dict()
     by_group = eu.drop_duplicates('group').set_index('group')['isin'].to_dict()
@@ -608,8 +683,12 @@ def build():
     marquee, mq_date = load_marquee()
     held = marquee_by_isin(marquee, e)
     u = pick_listings(to_usd_returns(e))
+    u['type'] = [covered(r) for r in u.to_dict('records')]
+    print(f"  {int(u['type'].isna().sum()):,} left out: notes, ETCs, other non-UCITS products and India funds")
+    u = u[u['type'].notna()].reset_index(drop=True)
+    # first the names: 'JPMorgan ETFs (Ireland) ICAV - US Value' is not an Irish equity fund
+    u['name'] = u['name'].map(tidy_name)
     u = assign_groups(u)
-    u['type'] = [fund_type(r) for r in u.to_dict('records')]
     inc = pd.to_datetime(u['inception'], errors='coerce')
     u['age'] = ((pd.Timestamp(as_of) - inc).dt.days / 365.25).round(1).clip(lower=0)
     # figures that can only be data errors
@@ -653,7 +732,7 @@ def build():
     own = u[(u['mq_held'] > 0) & u['ikey'].notna() & (u['mq_kind'] != "Manager's own fund")
             & (u['class_'] != 'Leveraged and inverse')]
     twin = own.sort_values('mq_held', ascending=False).drop_duplicates('ikey').set_index('ikey')['isin'].to_dict()
-    u['mq_twin'] = [twin.get(k) if ty in ('UCITS', 'ETC') and c != 'Leveraged and inverse' and not NOT_TWIN.search(n) else None
+    u['mq_twin'] = [twin.get(k) if ty == 'UCITS' and c != 'Leveraged and inverse' and not NOT_TWIN.search(n) else None
                     for k, ty, c, n in zip(u['ikey'], u['type'], u['class_'], u['name'])]
     print(f"  {u['mq_twin'].notna().sum()} European funds track the same index as one of them")
     u = u.sort_values(['score', 'aum'], ascending=False, na_position='last').reset_index(drop=True)
@@ -706,25 +785,53 @@ def feed(u, meta):
 
 def write_excel(u, meta):
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
     os.makedirs(EXCEL_DIR, exist_ok=True)
     wb = Workbook(write_only=False)
-    head, fill = Font(bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F3864')
+    head, fill = Font(name='Calibri', size=11, bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F3864')
+    text, url = Font(name='Calibri', size=11, color='000000'), Font(name='Calibri', size=11, bold=True, underline='single', color='1F3864')
+    line = Border(bottom=Side(style='thin', color='D8DEE9'))
+    tint = {'Preferred': 'E2F0E6', 'Acceptable': 'FBF3DC', 'Weak': 'F8E3E1'}
+    tint = {k: PatternFill('solid', fgColor=v) for k, v in tint.items()}
+    isin_at = {'Ticker': 'ISIN', 'UCITS alternative': None, 'Best European fund on the same index': 'Its ISIN'}
+
+    def printing(ws):
+        ws.sheet_view.showGridLines = False
+        ws.page_setup.orientation, ws.page_setup.paperSize = 'landscape', 9
+        ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.oddFooter.left.text = f"MICS International, ETF data {meta['as_of']}"
+        ws.oddFooter.right.text = 'Page &P of &N'
 
     def sheet(ws, cols, rows):
         for j, (title, width, _) in enumerate(cols, 1):
             c = ws.cell(1, j, title)
-            c.font, c.fill, c.alignment = head, fill, Alignment(wrap_text=True, vertical='center')
+            c.font, c.fill, c.alignment = head, fill, Alignment(wrap_text=True, vertical='center', horizontal='right' if cols[j - 1][2] else 'left', indent=0 if cols[j - 1][2] or j == 1 else 1)
             ws.column_dimensions[get_column_letter(j)].width = width
         for row in rows:
             ws.append(row)
-        for j, (_, _, fmt) in enumerate(cols, 1):
-            if fmt:
-                for (c,) in ws.iter_rows(min_row=2, min_col=j, max_col=j):
+        names = [c[0] for c in cols]
+        link = [(names.index(a), names.index(b)) for a, b in isin_at.items() if a in names and b in names]
+        verdict = names.index('Verdict') if 'Verdict' in names else None
+        for row in ws.iter_rows(min_row=2):
+            for c, (_, _, fmt) in zip(row, cols):
+                c.font, c.border = text, line
+                if fmt:
                     c.number_format = fmt
+                elif c.column > 1:
+                    c.alignment = Alignment(indent=1)
+            for a, b in link:
+                if row[a].value and row[b].value:
+                    row[a].hyperlink = f"{DEEP_APP_URL}/?view=etf&isin={row[b].value}"
+                    row[a].font = url
+            if verdict is not None and row[verdict].value in tint:
+                row[verdict].fill = tint[row[verdict].value]
+        ws.row_dimensions[1].height = 46
         ws.freeze_panes = 'C2'
         ws.auto_filter.ref = ws.dimensions
+        ws.print_title_rows = '1:1'
+        printing(ws)
 
     ws = wb.active
     ws.title = 'Rated funds'
@@ -736,7 +843,7 @@ def write_excel(u, meta):
             ('Age, years', 8, '0.0'), ('1 year %', 9, '0.0'), ('3 years % a year', 9, '0.0'),
             ('5 years % a year', 9, '0.0'), ('3 month flows, % of assets', 11, '0.0'), ('Yield %', 8, '0.00'),
             ('Top 10 %', 8, '0.0'), ('Price to NAV gap %', 9, '0.00'), ('Momentum', 15, None),
-            ('Superinvestors', 12, '0'), ('Reading', 18, None), ('UCITS or ETC alternative', 14, None),
+            ('Superinvestors', 12, '0'), ('Reading', 18, None), ('UCITS alternative', 14, None),
             ('Match', 16, None), ('Flags', 60, None)]
     r = u[u['score'].notna()]
     val = lambda v, d=1: None if pd.isna(v) else float(v) / d
@@ -771,8 +878,10 @@ def write_excel(u, meta):
     for a, b in [('ETF data', meta['as_of']), ('Superinvestor data', meta['marquee_as_of'])] + METHOD:
         ws3.append([a, b])
     ws3.column_dimensions['A'].width, ws3.column_dimensions['B'].width = 26, 115
+    printing(ws3)
     for row in ws3.iter_rows():
-        row[0].font = Font(bold=True)
+        row[0].font, row[1].font = Font(name='Calibri', size=11, bold=True), text
+        row[0].alignment = Alignment(vertical='top')
         row[1].alignment = Alignment(wrap_text=True, vertical='top')
     wb.save(os.path.join(EXCEL_DIR, 'MICS_ETF_Screener.xlsx'))
 
@@ -785,6 +894,8 @@ METHOD = [
      'a fund at Acceptable. Leveraged, inverse and single stock products are not rated, nor are funds under a year old.'),
     ('Peer comparison', 'US listed funds are scored against US listed funds and European funds against European '
      f'funds, unless a side has fewer than {MIN_GROUP}, when the whole group is used.'),
+    ('What is covered', 'US listed ETFs and UCITS funds. Exchange traded notes and commodities (ETNs, ETCs) are debt '
+     'and are left out, even where TradingView marks them as UCITS. Funds that invest only in India are left out.'),
     ('One row per fund', 'Listings are matched by ISIN. If one listing shows a return the others do not, the median is used. Trading value is the total across exchanges. The line shown '
      'is the US one, else a US dollar line that really trades, else the busiest.'),
     ('Returns', 'In US dollars. 1, 3 and 5 year returns are total returns on NAV; where TradingView has no NAV '
