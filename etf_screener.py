@@ -246,7 +246,7 @@ NICHES = [('Semiconductors', r'semiconductor'), ('Software', r'software'), ('Cyb
           ('Space', r'^space$')]
 CRYPTO = re.compile(r'bitcoin|ethereum|crypto|solana|ripple|\bxrp\b|cardano|polkadot|avax|stellar|doge|'
                     r'\bsui\b|hype|link,|litecoin|tron', re.I)
-LEVERED_NAME = re.compile(r'\b([2-5]x|-1x|ultrapro|ultrashort|inverse|leveraged|leverage shares)\b', re.I)
+LEVERED_NAME = re.compile(r'\b(?:[2-5]x|ultrapro|ultrashort|inverse|leveraged|leverage shares)\b|-\d+x\b', re.I)
 
 
 def place_of(r):
