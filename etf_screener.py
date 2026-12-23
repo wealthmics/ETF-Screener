@@ -258,6 +258,8 @@ def place_of(r):
 
 
 def is_levered(r):
+    if re.search(r'-\d+x\b', r['name'], re.I):      # TradingView marks some of these non-leveraged
+        return True
     lev = r['leverage']
     return lev != 'Non-leveraged' if lev else bool(LEVERED_NAME.search(r['name']))
 
