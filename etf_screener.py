@@ -126,6 +126,28 @@ def load_marquee():
             for r in d.itertuples(index=False) if pd.notna(r.held)}, file_date(path)
 
 
+def load_holders():
+    """{ticker: [[manager, % of that manager's portfolio, latest activity]]}, largest first.
+    Written by the Stock-Screener build. The names are the text it extracted from Dataroma."""
+    for d in DATAROMA_DIRS:
+        try:
+            with open(os.path.join(d, 'dataroma_holders.json'), encoding='utf-8') as fh:
+                managers = json.load(fh)['managers']
+        except (OSError, ValueError, KeyError):
+            continue
+        by = {}
+        for m in managers.values():
+            for sym, (pct, act) in m['holdings'].items():
+                by.setdefault(sym.replace('-', '.'), []).append([m['name'], pct, act])
+        return {k: sorted(v, key=lambda h: (-(h[1] or 0), h[0])) for k, v in by.items()}
+    print('  [WARN] no holder names yet; they appear after the next Stock-Screener build')
+    return {}
+
+
+def holders_text(rows):
+    return '; '.join(n if p is None else f'{n} ({p:g}%)' for n, p, _ in rows or []) or None
+
+
 ETF_NAME = re.compile(r'\betf\b|ishares|spdr|^vanguard|proshares|vaneck|kraneshares|direxion|dir dai'
                       r'|^invesco (?!ltd)|^schwab .*etf|alerian|^davis select', re.I)
 
@@ -140,7 +162,7 @@ def words(text):
 
 
 def marquee_by_isin(marquee, e):
-    """{isin: (holders, largest position)}. Dataroma has tickers and names but no ISIN, and a ticker
+    """{isin: (holders, largest position, ticker)}. Dataroma has tickers and names but no ISIN, and a ticker
     can belong to another security elsewhere. So the ISIN is read from the ticker's own US listing,
     accepted only if the two names share a word, and everything after this joins on ISIN."""
     us = e[e['exchange'].isin(US_EXCHANGES)].drop_duplicates('ticker')
@@ -150,7 +172,7 @@ def marquee_by_isin(marquee, e):
         if sym in listed:
             isin, full = listed[sym]
             if words(name) & words(full):
-                out[isin] = (held, top)
+                out[isin] = (held, top, sym)
             else:
                 clash.append(f'{sym} ({name} / {full})')
         elif ETF_NAME.search(name):
@@ -723,7 +745,9 @@ def build():
     for k in CONDITIONS:
         u['c_' + k] = [x[0][k] for x in m]
     u['base'], u['stage'], u['mom'] = [x[1] for x in m], [x[2] for x in m], [x[3] for x in m]
-    hold = [held.get(i, (0, 0)) for i in u['isin']]
+    hold = [held.get(i, (0, 0, None)) for i in u['isin']]
+    names = load_holders()
+    u['mq_names'] = [names.get(h[2], []) for h in hold]
     u['mq_held'], u['mq_top'] = [h[0] for h in hold], [h[1] for h in hold]
     u['mq_kind'] = [marquee_kind(r) for r in u.to_dict('records')]
     u = alternatives(score(u))
@@ -779,8 +803,9 @@ def feed(u, meta):
         row.append(''.join('?' if r['c_' + k] is None else str(int(r['c_' + k])) for k in CONDITIONS))
         row.append(r['flags'])
         row.append(r['detail'])
+        row.append(r['mq_names'])
         rows.append(row)
-    return {**meta, 'cols': [f[0] for f in FEED] + ['pil', 'cond', 'flags', 'det'], 'parts': PARTS, 'rows': rows}
+    return {**meta, 'cols': [f[0] for f in FEED] + ['pil', 'cond', 'flags', 'det', 'hb'], 'parts': PARTS, 'rows': rows}
 
 
 def write_excel(u, meta):
@@ -843,7 +868,7 @@ def write_excel(u, meta):
             ('Age, years', 8, '0.0'), ('1 year %', 9, '0.0'), ('3 years % a year', 9, '0.0'),
             ('5 years % a year', 9, '0.0'), ('3 month flows, % of assets', 11, '0.0'), ('Yield %', 8, '0.00'),
             ('Top 10 %', 8, '0.0'), ('Price to NAV gap %', 9, '0.00'), ('Momentum', 15, None),
-            ('Superinvestors', 12, '0'), ('Reading', 18, None), ('UCITS alternative', 14, None),
+            ('Superinvestors', 12, '0'), ('Held by', 50, None), ('Reading', 18, None), ('UCITS alternative', 14, None),
             ('Match', 16, None), ('Flags', 60, None)]
     r = u[u['score'].notna()]
     val = lambda v, d=1: None if pd.isna(v) else float(v) / d
@@ -851,7 +876,7 @@ def write_excel(u, meta):
                      + [val(p) for p in pil]
                      + [val(x.cost), val(x.aum, 1e6), val(x.traded, 1e6), val(x.age), val(x.r1), val(x.r3),
                         val(x.r5), val(x.flow3p), val(x.yld), val(x.top10), val(x.gap), x.stage,
-                        x.mq_held or None, x.mq_kind, tick.get(x.alt), x.alt_kind, '; '.join(x.flags)]
+                        x.mq_held or None, holders_text(x.mq_names), x.mq_kind, tick.get(x.alt), x.alt_kind, '; '.join(x.flags)]
                      for x, pil in zip(r.rename(columns={'name': 'name_', 'yield': 'yld'}).itertuples(),
                                        r[['s_' + n for n in WEIGHTS]].values)))
     g = u[u['score'].notna()].groupby('group')
@@ -868,10 +893,10 @@ def write_excel(u, meta):
     near = {x['ikey']: x for x in eu.to_dict('records')}
     ws4 = wb.create_sheet('Marquee ETFs')
     sheet(ws4, [('Ticker', 10, None), ('Fund', 46, None), ('ISIN', 15, None), ('Peer group', 30, None),
-                ('Investors holding it', 11, '0'), ('Largest position, % of a portfolio', 14, '0.00'),
+                ('Investors holding it', 11, '0'), ('Held by', 60, None), ('Largest position, % of a portfolio', 14, '0.00'),
                 ('Reading', 20, None), ('Verdict', 14, None), ('Score', 8, '0'),
                 ('Best European fund on the same index', 16, None), ('Its ISIN', 15, None), ('Its cost %', 9, '0.00')],
-          ([x['ticker'], x['name'], x['isin'], x['group'], x['mq_held'], x['mq_top'], x['mq_kind'], x['verdict'],
+          ([x['ticker'], x['name'], x['isin'], x['group'], x['mq_held'], holders_text(x['mq_names']), x['mq_top'], x['mq_kind'], x['verdict'],
             val(x['score'])] + ([near[x['ikey']]['ticker'], near[x['ikey']]['isin'], val(near[x['ikey']]['cost'])]
                                 if x['ikey'] in near else [None] * 3) for x in mq.to_dict('records')))
     ws3 = wb.create_sheet('Method')
@@ -905,7 +930,7 @@ METHOD = [
     ('Tracking', 'The return over three years, or one, less the median of funds on the same index with the same '
      'hedging and dividend treatment. It needs three such funds.'),
     ('Momentum', 'The same six conditions and five stages as the MICS stock screener.'),
-    ('Superinvestors', 'Dataroma holders of the ETF itself, joined by ISIN. Dataroma gives tickers only, so the ISIN comes from '
+    ('Superinvestors', 'Dataroma holders of the ETF itself, joined by ISIN. Names are shown exactly as extracted from Dataroma, with the share of each portfolio. Dataroma gives tickers only, so the ISIN comes from '
      'the US listing with that ticker and a matching name. European funds are not in US filings, so they show the '
      'held US ETF that tracks the same index; this earns no credit in the score. Cash parking, broad index funds and a manager\'s own '
      'funds earn no credit; a specific exposure of at least 1% of a portfolio does.'),
