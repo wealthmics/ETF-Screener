@@ -91,11 +91,11 @@ tr.d>td,tr.d:hover>td{background:var(--pale);position:static!important;max-width
 <div class="foot"><span id="pg"></span><span><label for="per">Rows</label> <select id="per"><option>25</option><option>50</option><option>100</option></select> <button class="btn" id="prev">Previous</button> <button class="btn" id="next">Next</button></span></div></section>
 <details class="card method"><summary>How the ratings work, and their limits</summary><dl id="meth"></dl></details>
 </main></div>
-<script src="data.js?v=202612230543"></script>
+<script src="data.js?v=202612230544"></script>
 <script>
 'use strict';
 const D=window.ETF_DATA,$=i=>document.getElementById(i);
-if(!D){document.querySelector('main').innerHTML='<div class="card none">The fund data did not load. Refresh the page; if that does not help, the nightly build has not published data.js?v=202612230543 yet.</div>';throw new Error('no data')}
+if(!D){document.querySelector('main').innerHTML='<div class="card none">The fund data did not load. Refresh the page; if that does not help, the nightly build has not published data.js?v=202612230544 yet.</div>';throw new Error('no data')}
 const F=D.rows.map(r=>{const o={};D.cols.forEach((c,i)=>o[c]=r[i]);o.ag=o.gap==null?null:Math.abs(o.gap);return o}),BY=new Map(F.map(f=>[f.isin,f]));
 const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NA='n/a',P=(v,d=1)=>v==null?NA:v.toFixed(d)+'%',X=(v,d=2)=>v==null?NA:v.toFixed(d),M=v=>v==null?NA:v>=1e12?'$'+(v/1e12).toFixed(2)+'tn':v>=1e9?'$'+(v/1e9).toFixed(1)+'bn':v>=1e6?'$'+(v/1e6).toFixed(v<1e7?1:0)+'m':'$'+Math.round(v/1e3)+'k',day=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):NA;
